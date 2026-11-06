@@ -1,0 +1,17 @@
+services:
+  klinik-tv:
+    build: .
+    container_name: klinik-tv
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - ADMIN_USER=${ADMIN_USER:-admin}
+      - ADMIN_PASS=${ADMIN_PASS:-}
+    volumes:
+      - klinik-data:/app/data            # içerik, geçmiş, şifre
+      - klinik-media:/app/player/media   # panelden yüklenen dosyalar
+
+volumes:
+  klinik-data:
+  klinik-media:

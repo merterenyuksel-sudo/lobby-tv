@@ -1,0 +1,9 @@
+data/
+player/media/
+.env
+android/build/
+android/keystore/
+*.jks
+*.apk
+.DS_Store
+node_modules/

@@ -1,0 +1,158 @@
+{
+ "version": 1,
+ "settings": {
+  "brand": {
+   "name": "Örnek Klinik",
+   "city": "İstanbul",
+   "logo": "img/logo-ornek.png",
+   "logo2": "",
+   "bg": "demo/arka-plan.jpg",
+   "lat": 41.0138,
+   "lon": 28.9497,
+   "tz": "Europe/Istanbul"
+  },
+  "theme": {
+   "accent": "#2A8C82",
+   "mid": "#254732",
+   "deep": "#0E241D",
+   "muted": "#A0B4AA"
+  },
+  "ticker": [
+   {
+    "label": "Hava",
+    "text": "{hava}"
+   },
+   {
+    "label": "Örnek Klinik",
+    "text": "Randevu için resepsiyona danışabilirsiniz"
+   }
+  ],
+  "newsInTicker": true,
+  "news": {
+   "feeds": [
+    {
+     "src": "BBC Türkçe",
+     "url": "https://feeds.bbci.co.uk/turkce/rss.xml",
+     "foreign": true
+    },
+    {
+     "src": "DW Türkçe",
+     "url": "https://rss.dw.com/xml/rss-tur-all",
+     "foreign": true
+    },
+    {
+     "src": "Anadolu Ajansı",
+     "url": "https://www.aa.com.tr/tr/rss/default?cat=guncel"
+    },
+    {
+     "src": "NTV",
+     "url": "https://www.ntv.com.tr/dunya.rss",
+     "cat": "Dünya"
+    },
+    {
+     "src": "TRT Haber",
+     "url": "https://www.trthaber.com/bilim_teknoloji_articles.rss",
+     "cat": "Bilim"
+    }
+   ]
+  },
+  "music": {
+   "on": false,
+   "volume": 60,
+   "shuffle": true,
+   "tracks": []
+  }
+ },
+ "pools": {
+  "vakalar": {
+   "label": "Önce / sonra",
+   "items": [
+    {
+     "f": "demo/vaka1.jpg",
+     "lay": "h"
+    },
+    {
+     "f": "demo/vaka2.jpg",
+     "lay": "h"
+    }
+   ]
+  },
+  "gallery": {
+   "label": "Galeri",
+   "items": [
+    {
+     "f": "demo/foto1.jpg"
+    },
+    {
+     "f": "demo/foto2.jpg"
+    },
+    {
+     "f": "demo/foto3.jpg"
+    },
+    {
+     "f": "demo/foto4.jpg"
+    }
+   ]
+  }
+ },
+ "slides": [
+  {
+   "type": "cover",
+   "sec": 10,
+   "kicker": "Hoş geldiniz",
+   "t1": "Örnek",
+   "t2": "Klinik",
+   "body": "Bu yazıları ve fotoğrafları panelden değiştirin.",
+   "on": true
+  },
+  {
+   "type": "procedure",
+   "sec": 12,
+   "kicker": "Tedavilerimiz",
+   "t1": "Tedavi",
+   "t2": "başlığı",
+   "body": "Kısa açıklama buraya gelir.",
+   "img": "demo/foto1.jpg",
+   "facts": [
+    {
+     "v": "30 dk",
+     "l": "Süre"
+    },
+    {
+     "v": "1 gün",
+     "l": "İyileşme"
+    }
+   ],
+   "on": true
+  },
+  {
+   "type": "case",
+   "sec": 12,
+   "pool": "vakalar",
+   "t1": "Önce",
+   "t2": "sonra",
+   "note": "Hasta onayıyla paylaşılmıştır.",
+   "on": true
+  },
+  {
+   "type": "news",
+   "sec": 14,
+   "kicker": "Kısa kısa",
+   "t1": "Gündem",
+   "on": true
+  },
+  {
+   "type": "weather",
+   "sec": 10,
+   "on": true
+  },
+  {
+   "type": "gallery",
+   "sec": 12,
+   "pool": "gallery",
+   "kicker": "Kliniğimizden",
+   "t1": "Galeri",
+   "on": true
+  }
+ ]
+}
