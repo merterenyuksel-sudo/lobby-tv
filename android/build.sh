@@ -1,6 +1,6 @@
 #!/bin/bash
-# Klinik TV APK'sını Gradle'sız derler (sadece JDK 17 + Android SDK build-tools/platform).
-# Kullanım: ./build.sh   →  çıktı: build/KlinikTV.apk
+# Lobby TV APK'sını Gradle'sız derler (sadece JDK 17 + Android SDK build-tools/platform).
+# Kullanım: ./build.sh   →  çıktı: build/LobbyTV.apk
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -26,17 +26,17 @@ javac --release 11 -classpath "$JAR" -d "$OUT/tmp/classes" \
 (cd "$OUT/tmp" && zip -q -u unsigned.apk classes.dex)
 
 # 3) hizala + imzala (anahtar yoksa bir kez üretilir; SAKLAYIN, güncellemeler aynı anahtarla imzalanmalı)
-KS=keystore/klinik-tv.jks
+KS=keystore/lobby-tv.jks
 if [ ! -f "$KS" ]; then
   mkdir -p keystore
   PASS=$(openssl rand -hex 16)
   echo "$PASS" > keystore/password.txt; chmod 600 keystore/password.txt
   keytool -genkeypair -keystore "$KS" -storepass "$PASS" -keypass "$PASS" -alias tv \
-    -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Klinik TV, O=Klinik TV, C=TR" >/dev/null 2>&1
+    -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Lobby TV, O=Lobby TV, C=TR" >/dev/null 2>&1
 fi
 PASS=$(cat keystore/password.txt)
 "$BT/zipalign" -f -p 4 "$OUT/tmp/unsigned.apk" "$OUT/tmp/aligned.apk"
-"$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$PASS" --ks-key-alias tv --out "$OUT/KlinikTV.apk" "$OUT/tmp/aligned.apk"
-"$BT/apksigner" verify "$OUT/KlinikTV.apk"
+"$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$PASS" --ks-key-alias tv --out "$OUT/LobbyTV.apk" "$OUT/tmp/aligned.apk"
+"$BT/apksigner" verify "$OUT/LobbyTV.apk"
 rm -rf "$OUT/tmp"
-echo "Hazır: $(pwd)/$OUT/KlinikTV.apk"
+echo "Hazır: $(pwd)/$OUT/LobbyTV.apk"

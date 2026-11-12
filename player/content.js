@@ -4,24 +4,25 @@
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PREVIEW=/[?&]preview\b/.test(location.search);
 const STILL=PREVIEW||/still/.test(location.search);if(STILL)document.documentElement.classList.add('still');
-const PLAYER_VER='2';let PLAY=false,PICK=null,WHY='',RENDER_AT=0;
+const PLAYER_VER='3';let PLAY=false,PICK=null,WHY='',RENDER_AT=0;
 const post=m=>{if(PREVIEW)parent.postMessage(m,location.origin)};
 
 const BG={cover:'',weather:'',news:'',treatment:'',case:'',casewall:'',strip:'',gallery:'',doctor:'',procedure:'',announce:'',video:'',photo:''};
 /* marka ve tema: panelde "Marka ve tema" sayfasından gelir (settings.brand, settings.theme) */
-let BRAND={name:'Klinik TV',city:'',logo:'',logo2:'',bg:''};
+let BRAND={name:'Lobby TV',city:'',logo:'',logo2:'',bg:''};
 const logos=()=>BRAND.logo||BRAND.logo2?`<div class="logos">${BRAND.logo?`<img src="${esc(BRAND.logo)}" alt="">`:''}${BRAND.logo2?`<img class="h" src="${esc(BRAND.logo2)}" alt="">`:''}</div>`:'';
 const HEX=/^#[0-9a-f]{6}$/i;
 function setImg(el,src){if(!el)return;el.hidden=!src;if(src)el.src=src;else el.removeAttribute('src')}
 function applyBrand(set){
   const b=set?.brand||{},t=set?.theme||{},root=document.documentElement.style;
-  BRAND={...BRAND,name:b.name||'Klinik TV',city:b.city||'',logo:b.logo||'',logo2:b.logo2||'',bg:b.bg||''};
+  BRAND={...BRAND,name:b.name||'Lobby TV',city:b.city||'',logo:b.logo||'',logo2:b.logo2||'',bg:b.bg||''};
   document.title=BRAND.name;
   [['accent','--teal'],['mid','--green'],['deep','--deep'],['muted','--silver']].forEach(([k,v])=>{if(HEX.test(t[k]||''))root.setProperty(v,t[k]);else root.removeProperty(v)});
   if(HEX.test(t.deep||''))root.setProperty('--deep-rgb',[1,3,5].map(i=>parseInt(t.deep.slice(i,i+2),16)).join(','));else root.removeProperty('--deep-rgb');
   setImg($('#bar .mono'),BRAND.logo);setImg($('#bar .ht'),BRAND.logo2);
   Object.keys(BG).forEach(k=>{if(k!=='photo')BG[k]=BRAND.bg});
-  document.getElementById('tpl-weather').content.querySelector('.kicker').textContent=(BRAND.city?BRAND.city+' · ':'')+'Hava durumu';
+  STR.tr.wxk=BRAND.city?BRAND.city+' hava durumu':'Hava durumu';STR.en.wxk=BRAND.city?BRAND.city+' weather':'Weather';
+  document.getElementById('tpl-weather').content.querySelector('.kicker').textContent=T('wxk');
   let tz=b.tz||'Europe/Istanbul';try{new Intl.DateTimeFormat('en',{timeZone:tz})}catch(e){tz='Europe/Istanbul'}
   const at=Number.isFinite(+b.lat)&&Number.isFinite(+b.lon)&&b.lat!==''&&b.lat!=null&&b.lon!==''&&b.lon!=null?[+b.lat,+b.lon]:null;
   const moved=String(at)!==String(WXAT)||tz!==TZ;TZ=tz;WXAT=at;
@@ -45,10 +46,10 @@ const header=(o,right='')=>`<div class="top" data-fit="w"><div>${kick(o.kicker)}
 /* fotoğraf hücresi: kırpılmaz; boyutu sizeRow verir */
 function cell(src,{labs='',cap='',capT=false,logos=false,d='d2'}={}){
   const media=isVid(src)?`<video src="${esc(src)}" muted playsinline loop preload="auto"></video>`:`<img src="${esc(src)}" alt="">`;
-  const L=labs==='b'?'<div class="labs"><span><i>Önce</i></span></div>'
-    :labs==='a'?'<div class="labs"><span class="a"><i>Sonra</i></span></div>'
-    :labs==='h'?'<div class="labs"><span><i>Önce</i></span><span class="a"><i>Sonra</i></span></div>'
-    :labs==='v'?'<div class="labs"><span><i>Önce</i></span><span class="a"><i>Sonra</i></span></div>':'';
+  const B=esc(T('before')),A=esc(T('after'));
+  const L=labs==='b'?`<div class="labs"><span><i>${B}</i></span></div>`
+    :labs==='a'?`<div class="labs"><span class="a"><i>${A}</i></span></div>`
+    :labs==='h'||labs==='v'?`<div class="labs"><span><i>${B}</i></span><span class="a"><i>${A}</i></span></div>`:'';
   return `<div class="cell in ${d}${labs==='v'?' v':''}">${L}<div class="ph">${media}${logos?window.logosHtml():''}</div>${cap?`<div class="cap"><i${capT?' class="t"':''}>${esc(cap)}</i></div>`:''}</div>`;
 }
 /* vaka: {b,f} çift ya da {f} birleşik foto (lay: 'h' yan yana, 'v' alt alta) */
@@ -94,10 +95,10 @@ const BUILD={
       ${kick(o.kicker,'d2')}${hl(o)}${body(o.body)}</div><div class="media"></div></div>`,
   procedure:o=>`<div class="split${o.rev?' rev':''}"><div class="col" data-fit>${kick(o.kicker)}${hl(o)}${body(o.body)}${facts(o.facts)}</div>
       <div class="media">${o.img?`<div class="row">${cell(o.img,{d:'d2'})}</div>`:''}</div></div>`,
-  case:o=>`${header({...o,kicker:o.kicker||'Önce / sonra'},'<div class="chips in d3" data-chips></div>')}<div class="below"><div class="row" data-case></div></div>
-      <div class="note in d4">${esc(o.note||'Hasta onayıyla paylaşılmıştır.')}</div>`,
+  case:o=>`${header({...o,kicker:o.kicker||T('ba')},'<div class="chips in d3" data-chips></div>')}<div class="below"><div class="row" data-case></div></div>
+      <div class="note in d4">${esc(o.note||T('consent'))}</div>`,
   casewall:o=>`${header(o)}<div class="below"><div class="row" data-wall></div></div>`,
-  strip:o=>{const it=(o.items||[]).filter(x=>x.img);return `${header(o)}<div class="below"><div class="row">${it.map((x,k)=>cell(x.img,{cap:x.label,capT:k===it.length-1,d:'d'+Math.min(5,k+2)})).join('')}</div></div>`},
+  strip:o=>{const it=(o.items||[]).filter(x=>x.img).map(LOC);return `${header(o)}<div class="below"><div class="row">${it.map((x,k)=>cell(x.img,{cap:x.label,capT:k===it.length-1,d:'d'+Math.min(5,k+2)})).join('')}</div></div>`},
   gallery:o=>`${header(o)}<div class="below"><div class="row" data-gal></div></div>`,
   treatment:o=>`<div data-tr style="position:absolute;inset:0"></div>`,
   doctor:o=>`<div class="split rev"><div class="col" data-fit>${kick(o.kicker)}${hl(o,'sm')}${body(o.body)}
@@ -135,11 +136,11 @@ const ARS={};function preload(f){if(!f||ARS[f]||isVid(f))return;const im=new Ima
 function fill(s){
   const o=s._cfg;
   const cs=s.querySelector('[data-case]');
-  if(cs){const it=pickDeck(o.pool)();if(!it){WHY='pool-empty';return false}cs.innerHTML=caseCells(it);
+  if(cs){const it=LOC(pickDeck(o.pool)());if(!it){WHY='pool-empty';return false}cs.innerHTML=caseCells(it);
     s.querySelector('[data-chips]').innerHTML=[it.m?`<span class="chip t">${esc(it.m)}</span>`:'',it.v?`<span class="chip">${esc(it.v)}</span>`:''].join('')}
   const wall=s.querySelector('[data-wall]');
   if(wall){const d=pickDeck(o.pool),out=[];for(let k=0;k<(+o.n||3);k++){const it=d(x=>!x.b&&!out.includes(x));if(!it)break;out.push(it)}
-    if(!out.length){WHY='no-composites';return false}wall.innerHTML=out.map((it,k)=>cell(it.f,{labs:it.lay==='v'?'v':'h',logos:true,cap:it.m||'',d:'d'+(k+2)})).join('')}
+    if(!out.length){WHY='no-composites';return false}wall.innerHTML=out.map(LOC).map((it,k)=>cell(it.f,{labs:it.lay==='v'?'v':'h',logos:true,cap:it.m||'',d:'d'+(k+2)})).join('')}
   const gal=s.querySelector('[data-gal]');
   if(gal){const d=pickDeck(o.pool),H=560,MAXW=1820,GAP=28;let w=0,out=[],tries=0;
     while(tries++<12&&out.length<4){const it=d(x=>!out.includes(x.f));if(!it)break;const iw=H*(ARS[it.f]||.75);
@@ -148,23 +149,23 @@ function fill(s){
   const tr=s.querySelector('[data-tr]');
   if(tr){const items=(o.items||[]).filter(x=>x.t1||x.t2);if(!items.length){WHY='no-items';return false}
     if(!s._deck)s._deck=deck(items.map((x,k)=>({...x,_k:k})),Math.max(0,Math.min(2,items.length-2)));
-    const raw=PICK!=null?(o.items||[])[PICK]:null;const t=raw&&(raw.t1||raw.t2)?raw:s._deck();tr.innerHTML=trHTML(t);setBg(s,t.bg||o.bg||BG.treatment)}
+    const raw=PICK!=null?(o.items||[])[PICK]:null;const t=LOC(raw&&(raw.t1||raw.t2)?raw:s._deck());tr.innerHTML=trHTML(t);setBg(s,t.bg||o.bg||BG.treatment)}
   const nw=s.querySelector('[data-news]');
   if(nw){if(!NEWS.length){WHY='no-news';return false}const n=+o.n||3,out=[];for(let k=0;k<Math.min(n,NEWS.length);k++)out.push(NEWS[(NI+k)%NEWS.length]);NI=(NI+n)%NEWS.length;
-    nw.innerHTML=out.map((x,k)=>`<div class="nw in d${k+2}">${x.img?`<img class="nwi" src="${esc(x.img)}" alt="" onerror="this.remove()">`:''}<div><span class="chip${x.cat==='Sağlık turizmi'?' t':''}">${esc(x.cat)}</span><p>${esc(x.t)}</p><small>${esc(x.src)} · ${ago(x.at)}</small></div></div>`).join('');
+    nw.innerHTML=out.map((x,k)=>`<div class="nw in d${k+2}">${x.img?`<img class="nwi" src="${esc(x.img)}" alt="" onerror="this.remove()">`:''}<div><span class="chip${x.cat==='Sağlık turizmi'?' t':''}">${esc(x.cat)}</span><p>${esc(x.t)}</p><small>${esc(x.src)}, ${ago(x.at)}</small></div></div>`).join('');
     /* küçük resim sonradan gelince (ya da silinince) yazı alanı değişir: yeniden sığdır */
     nw.querySelectorAll('.nwi').forEach(m=>{if(m.complete)return;const re=()=>{if(cur===s&&s.classList.contains('ready'))fitText(s)};m.addEventListener('load',re,{once:true});m.addEventListener('error',re,{once:true})})}
   if(o.type==='weather'){if(!wxFresh())return false;renderWx()}
   return true;
 }
-function ago(at){const m=Math.round((Date.now()-at)/60e3);if(m<60)return Math.max(1,m)+' dk önce';const h=Math.round(m/60);return h<24?h+' saat önce':'dün'}
+function ago(at){const m=Math.round((Date.now()-at)/60e3);return T('ago')(m,Math.round(m/60))}
 function setBg(s,img){const b=s.querySelector('.bg');if(b&&img)b.style.backgroundImage=`url('${img}')`}
 
 function build(c){
   CFG=c;POOLS=c.pools||{};D={};
   const host=$('#slides');host.innerHTML='';
   (c.slides||[]).forEach((o,n)=>{
-    if(o.on===false)return;let s;
+    if(o.on===false)return;let s;o=LOC(o);
     if(o.type==='weather'){s=document.getElementById('tpl-weather').content.firstElementChild.cloneNode(true)}
     else if(BUILD[o.type]){s=document.createElement('section');s.className='slide';
       const bg=o.bg??BG[o.type]??'';const veil=o.type==='cover'?'cover':['casewall','strip','gallery','news','case','photo','video'].includes(o.type)?'full':'';
@@ -187,7 +188,7 @@ if(document.readyState==='complete')loadQR();else addEventListener('load',loadQR
 let TK=[],TKi=0,tkT;
 function ticker(fresh){
   const wx=WX?.current?`${Math.round(WX.current.temperature_2m)}°, ${WTXT(WX.current.weather_code).toLowerCase()}`:'';
-  const own=(CFG.settings?.ticker||[]).filter(x=>x.text||x.label).map(x=>({b:x.label,t:x.text==='{hava}'?(wx&&(BRAND.city?BRAND.city+' ':'')+wx):String(x.text||'').includes('{hava}')?(wx?x.text.replaceAll('{hava}',wx):''):x.text})).filter(x=>x.t);
+  const own=(CFG.settings?.ticker||[]).filter(x=>x.text||x.label).map(LOC).map(x=>({b:x.label,t:x.text==='{hava}'?(wx&&(BRAND.city?BRAND.city+' ':'')+wx):String(x.text||'').includes('{hava}')?(wx?x.text.replaceAll('{hava}',wx):''):x.text})).filter(x=>x.t);
   const live=LIVE.filter(x=>!x.until||x.until>Date.now()).map(x=>({b:x.label,t:x.text,s:x.src}));
   const news=CFG.settings?.newsInTicker?NEWS.slice(0,8).map(x=>({b:x.cat,t:x.t,s:x.src})):[];
   TK=[];const L=Math.max(own.length,live.length,news.length);
@@ -240,10 +241,21 @@ function playVideo(s,v,sec){
   v.onended=()=>{if(cur===s&&live())go(i+1)};v.onerror=()=>{if(cur===s&&live())go(i+1)};
   v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})});
 }
-addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(i+1);if(e.key==='ArrowLeft')go(i-1);if(e.key==='MediaPlayPause'||e.key===' ')MUSIC.toggle();if(e.key==='MediaTrackNext')MUSIC.next()});
+/* dil değiştir: içerik ve haberler yeniden kurulur, müzik kesilmez */
+let RAW=null,lgT,lgAt=0;
+async function setLang(l){
+  if(l===LANG||!RAW)return;LANG=l;try{localStorage.setItem('rp-tv-lang',l)}catch(e){}
+  document.documentElement.lang=l;tick();NEWS=[];NI=0;
+  const b=$('#lg');b.textContent=T('name');b.classList.add('on');clearTimeout(lgT);lgT=setTimeout(()=>b.classList.remove('on'),2500);
+  await loadNews();const at=i;leave(cur);cur=null;applyBrand(RAW.settings);build(RAW);slides=$$('#slides .slide');go(Math.min(at,slides.length-1));
+}
+const flipLang=()=>{const n=Date.now();if(n-lgAt<700)return;lgAt=n;setLang(LANG==='en'?'tr':'en')};
+document.documentElement.lang=LANG;
+addEventListener('keyup',e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown')flipLang()});
+addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'||e.key==='l'||e.key==='L'){e.preventDefault();flipLang()}if(e.key==='ArrowRight')go(i+1);if(e.key==='ArrowLeft')go(i-1);if(e.key==='MediaPlayPause'||e.key===' ')MUSIC.toggle();if(e.key==='MediaTrackNext')MUSIC.next()});
 
 function start(c,at){
-  applyBrand(c.settings);
+  RAW=c;applyBrand(c.settings);
   leave(cur);cur=null;
   build(c);slides=$$('#slides .slide');nav.innerHTML='';
   slides.forEach((_,k)=>{const b=document.createElement('button');b.onclick=()=>go(k);nav.appendChild(b)});
@@ -255,7 +267,7 @@ async function getJSON(url,key){
   try{const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw 0;const c=await r.json();if(!PREVIEW)try{localStorage.setItem(key,JSON.stringify(c))}catch(e){}return c}
   catch(e){try{return JSON.parse(localStorage.getItem(key))}catch(_){return null}}
 }
-async function loadNews(){const n=await getJSON('/api/news','rp-tv-news');if(n&&n.items){NEWS=n.items;NI=NEWS.length?NI%NEWS.length:0;ticker()}}
+async function loadNews(){const en=LANG==='en',n=await getJSON(en?'/api/news?lang=en':'/api/news',en?'rp-tv-news-en':'rp-tv-news');if(n&&n.items){NEWS=n.items;NI=NEWS.length?NI%NEWS.length:0;ticker()}}
 async function loadLive(){const n=await getJSON('/api/live','rp-tv-live');if(n&&n.items){LIVE=n.items.filter(x=>!x.until||x.until>Date.now());ticker()}}
 let ver=null,booted=false;
 /* ekran kalp atışı (panelde ekran durumu) */
@@ -272,6 +284,7 @@ function onMsg(e){
   if(m.type==='render'){
     PLAY=false;clearTimeout(t);document.documentElement.classList.add('still');
     PICK=Number.isInteger(m.pick)?m.pick:null;RENDER_AT=m.at;NI=0;
+    if((m.lang==='en'||m.lang==='tr')&&m.lang!==LANG){LANG=m.lang;document.documentElement.lang=LANG;tick();NEWS=[];loadNews().then(()=>onMsg(e));return}
     const o=(m.content?.slides||[])[m.at];
     if(!o)return post({type:'rendered',at:m.at,ok:false,reason:'error',fit:[],missing:[],ticker:[]});
     start({...m.content,slides:[{...o,on:true}]},0);
@@ -293,7 +306,7 @@ if(PREVIEW){
 }else{
   Promise.all([getJSON('/api/content',CACHE),loadNews(),loadLive(),STILL?loadWx():0]).then(([c])=>{
     booted=true;
-    if(!c){$('#slides').innerHTML='<section class="slide on"><div class="split"><div class="col"><div class="hl"><div>Klinik TV</div></div></div></div></section>';return}
+    if(!c){$('#slides').innerHTML='<section class="slide on"><div class="split"><div class="col"><div class="hl"><div>Lobby TV</div></div></div></div></section>';return}
     ver=c.version;start(c,(+location.hash.slice(1)||1)-1);
     if(!STILL)loadWx().then(ticker);setInterval(()=>loadWx().then(ticker),15*60e3);
   });

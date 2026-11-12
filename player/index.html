@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Klinik TV</title>
+<title>Lobby TV</title>
 <style>
 @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:block;src:url(fonts/inter-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:block;src:url(fonts/inter-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -36,7 +36,6 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;color:var(--txt
 
 /* yazı sistemi */
 .kicker{font-size:1.6em;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--silver);white-space:nowrap}
-.kicker::before{content:'';display:inline-block;width:46px;height:3px;background:var(--teal);vertical-align:middle;margin:-4px 18px 0 0}
 .hl{margin-top:.45em;font-size:4.6em;line-height:1.02;font-weight:800;text-transform:uppercase;letter-spacing:-.01em}
 .hl>div{white-space:nowrap}
 .hl .l2{display:inline-block;margin-top:.12em;background:var(--teal);padding:.04em .22em .06em;margin-left:-.22em}
@@ -148,11 +147,14 @@ html.still .in,html.still .slide{transition:none!important}
 #date{font-size:19px;color:var(--silver);margin-top:6px;font-weight:500;letter-spacing:.04em}
 #nav{position:fixed;left:0;right:0;bottom:0;height:8px;display:flex;opacity:0}
 #nav button{flex:1;border:0;background:none}
+#lg{position:absolute;right:40px;top:40px;z-index:9;padding:14px 26px;border-radius:8px;background:var(--teal);font-size:30px;font-weight:700;letter-spacing:.06em;opacity:0;transition:opacity .5s;pointer-events:none}
+#lg.on{opacity:1}
 </style>
 </head>
 <body>
 <div id="stage">
   <div id="slides"></div>
+  <div id="lg"></div>
   <div id="bar">
     <div id="prog"></div>
     <img class="mono" alt="" hidden>
@@ -168,14 +170,14 @@ html.still .in,html.still .slide{transition:none!important}
   <div class="bg" data-bg></div><div class="veil"></div>
   <div class="split">
     <div class="col" data-fit>
-      <div class="kicker in d1">Hava durumu</div>
+      <div class="kicker in d1" data-t="wxk">Hava durumu</div>
       <div class="wx-temp in d2"><span id="wx-icon"></span><span id="wx-temp">--</span></div>
       <div class="wx-cond in d3" id="wx-text"></div>
       <div class="body in d3" id="wx-feel" style="margin-top:.6em"></div>
       <div class="facts in d4">
-        <div class="fact"><b id="wx-wind">-</b><span>Rüzgâr</span></div>
-        <div class="fact"><b id="wx-hum">-</b><span>Nem</span></div>
-        <div class="fact"><b id="wx-sun">-</b><span>Gün batımı</span></div>
+        <div class="fact"><b id="wx-wind">-</b><span data-t="wind">Rüzgâr</span></div>
+        <div class="fact"><b id="wx-hum">-</b><span data-t="hum">Nem</span></div>
+        <div class="fact"><b id="wx-sun">-</b><span data-t="sunset">Gün batımı</span></div>
       </div>
     </div>
     <div class="wx-panel">
@@ -191,12 +193,34 @@ const stage=$('#stage');
 function fit(){const s=Math.min(document.documentElement.clientWidth/1920,document.documentElement.clientHeight/1080);stage.style.transform=`translate(-50%,-50%) scale(${s})`}
 addEventListener('resize',fit);fit();
 
+/* dil: tr / en. Kumandada yukarı-aşağı tuşu değiştirir, ekran seçimi hatırlar */
+let LANG=(()=>{const q=/[?&]lang=(tr|en)\b/.exec(location.search);if(q)return q[1];try{return localStorage.getItem('rp-tv-lang')==='en'?'en':'tr'}catch(e){return 'tr'}})();
+const STR={
+  tr:{days:['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'],mon:['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'],
+    before:'Önce',after:'Sonra',ba:'Önce / sonra',consent:'Hasta onayıyla paylaşılmıştır.',wxk:'Hava durumu',date:(d,n,m)=>`${n} ${m} ${d}`,wind:'Rüzgâr',hum:'Nem',sunset:'Gün batımı',now:'ŞİMDİ',today:'Bugün',
+    feel:(a,h,l)=>`Hissedilen ${a}°. En yüksek ${h}°, en düşük ${l}°.`,kmh:' km/s',pct:n=>'%'+n,
+    wx:['Açık','Parçalı bulutlu','Kapalı','Sisli','Çisenti','Yağmurlu','Karlı','Sağanak','Kar sağanağı','Gök gürültülü'],
+    ago:(m,h)=>m<60?Math.max(1,m)+' dk önce':h<24?h+' saat önce':'dün',name:'Türkçe'},
+  en:{days:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],mon:['January','February','March','April','May','June','July','August','September','October','November','December'],
+    before:'Before',after:'After',ba:'Before / after',consent:'Shared with patient consent.',wxk:'Weather',date:(d,n,m)=>`${d}, ${n} ${m}`,wind:'Wind',hum:'Humidity',sunset:'Sunset',now:'NOW',today:'Today',
+    feel:(a,h,l)=>`Feels like ${a}°. High ${h}°, low ${l}°.`,kmh:' km/h',pct:n=>n+'%',
+    wx:['Clear','Partly cloudy','Overcast','Foggy','Drizzle','Rain','Snow','Showers','Snow showers','Thunderstorm'],
+    ago:(m,h)=>m<60?Math.max(1,m)+' min ago':h<24?h+(h===1?' hour ago':' hours ago'):'yesterday',name:'English'}};
+const T=k=>STR[LANG][k];
+/* içerikteki İngilizce karşılık: {..., en:{t1,body,...}} */
+const DICT={'Önden':'Front','Alttan':'Base view','Üstten':'Top view','Sağ profil':'Right profile','Sol profil':'Left profile','Yarım profil':'Three-quarter view',
+  'Sağ yarım profil':'Right three-quarter','Sol yarım profil':'Left three-quarter','Ameliyat masasında':'On the table','Önce / sonra':'Before / after'};
+function LOC(o){
+  if(LANG!=='en'||!o||typeof o!=='object')return o;const r={...o},en=o.en&&typeof o.en==='object'?o.en:{};
+  for(const k of ['m','v','label','kicker'])if(DICT[r[k]])r[k]=DICT[r[k]];
+  for(const k in en){const v=en[k];if(v!==''&&v!=null&&!(Array.isArray(v)&&!v.length))r[k]=v}
+  return r}
+
 /* saat */
-const DAYS=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'],MON=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
 let TZ='Europe/Istanbul',WXAT=null;
 const ist=()=>new Date(new Date().toLocaleString('en-US',{timeZone:TZ}));
 const p2=n=>String(n).padStart(2,'0');
-function tick(){const d=ist();$('#clock').textContent=p2(d.getHours())+':'+p2(d.getMinutes());$('#date').textContent=DAYS[d.getDay()]+' · '+d.getDate()+' '+MON[d.getMonth()]}
+function tick(){const d=ist();$('#clock').textContent=p2(d.getHours())+':'+p2(d.getMinutes());$('#date').textContent=T('date')(T('days')[d.getDay()],d.getDate(),T('mon')[d.getMonth()])}
 tick();setInterval(tick,1000);
 
 /* hava (Open-Meteo, canlı) */
@@ -207,22 +231,23 @@ function wi(code){const g=code<=1?'sun':code<=3?'partly':code<=48?'fog':code<=67
     fog:cloud+'<path d="M4 21h16"/>',rain:'<path d="M7 15h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 8 3.5 3.5 0 0 0 7 15z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/>',
     snow:cloud.replace('18h','15h')+'<path d="M8 19h.01M12 21h.01M16 19h.01"/>',storm:'<path d="M7 15h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 8 3.5 3.5 0 0 0 7 15z"/><path class="sun" d="M12 15l-2 4h4l-2 4"/>'};
   return `<svg class="wi" viewBox="0 0 24 24">${m[g]}</svg>`}
-const WTXT=c=>c===0?'Açık':c<=2?'Parçalı bulutlu':c===3?'Kapalı':c<=48?'Sisli':c<=57?'Çisenti':c<=67?'Yağmurlu':c<=77?'Karlı':c<=82?'Sağanak':c<=86?'Kar sağanağı':'Gök gürültülü';
+const WTXT=c=>T('wx')[c===0?0:c<=2?1:c===3?2:c<=48?3:c<=57?4:c<=67?5:c<=77?6:c<=82?7:c<=86?8:9];
 let WX=null;const $o=q=>document.querySelector(q)||document.createElement('div');
 function renderWx(){
   const w=WX;if(!w)return;const c=w.current,d=w.daily,h=w.hourly;
   $o('#wx-temp').innerHTML=Math.round(c.temperature_2m)+'<sup>°</sup>';
   $o('#wx-icon').innerHTML=wi(c.weather_code);
   $o('#wx-text').textContent=WTXT(c.weather_code);
-  $o('#wx-feel').textContent=`Hissedilen ${Math.round(c.apparent_temperature)}°. En yüksek ${Math.round(d.temperature_2m_max[0])}°, en düşük ${Math.round(d.temperature_2m_min[0])}°.`;
-  $o('#wx-wind').textContent=Math.round(c.wind_speed_10m)+' km/s';$o('#wx-hum').textContent='%'+Math.round(c.relative_humidity_2m);
+  $o('#wx-feel').textContent=T('feel')(Math.round(c.apparent_temperature),Math.round(d.temperature_2m_max[0]),Math.round(d.temperature_2m_min[0]));
+  $$('[data-t]').forEach(e=>e.textContent=T(e.dataset.t));
+  $o('#wx-wind').textContent=Math.round(c.wind_speed_10m)+T('kmh');$o('#wx-hum').textContent=T('pct')(Math.round(c.relative_humidity_2m));
   $o('#wx-sun').textContent=d.sunset[0].slice(11,16);
   const now=ist();let start=h.time.findIndex(t=>new Date(t)>=new Date(now.getFullYear(),now.getMonth(),now.getDate(),now.getHours()));if(start<0)start=0;
-  let hh='';for(let k=0;k<6;k++){const i=start+k*2;if(h.time[i]==null)break;hh+=`<div><div class="h">${k===0?'ŞİMDİ':h.time[i].slice(11,16)}</div><div style="font-size:56px;margin:14px 0 8px">${wi(h.weather_code[i])}</div><div class="t">${Math.round(h.temperature_2m[i])}°</div></div>`}
+  let hh='';for(let k=0;k<6;k++){const i=start+k*2;if(h.time[i]==null)break;hh+=`<div><div class="h">${k===0?T('now'):h.time[i].slice(11,16)}</div><div style="font-size:56px;margin:14px 0 8px">${wi(h.weather_code[i])}</div><div class="t">${Math.round(h.temperature_2m[i])}°</div></div>`}
   $o('#wx-hours').innerHTML=hh;
   const lo=Math.min(...d.temperature_2m_min.slice(0,5)),hi=Math.max(...d.temperature_2m_max.slice(0,5));let dd='';
   for(let k=0;k<5;k++){const a=(d.temperature_2m_min[k]-lo)/(hi-lo||1)*100,b=(d.temperature_2m_max[k]-lo)/(hi-lo||1)*100;const dt=new Date(d.time[k]+'T12:00');
-    dd+=`<div class="wx-day"><span class="d">${k===0?'Bugün':DAYS[dt.getDay()]}</span><span style="font-size:46px;display:flex">${wi(d.weather_code[k])}</span><span class="rng"><i style="left:${a}%;right:${100-b}%"></i></span><span class="lo">${Math.round(d.temperature_2m_min[k])}°</span><span class="hi">${Math.round(d.temperature_2m_max[k])}°</span></div>`}
+    dd+=`<div class="wx-day"><span class="d">${k===0?T('today'):T('days')[dt.getDay()]}</span><span style="font-size:46px;display:flex">${wi(d.weather_code[k])}</span><span class="rng"><i style="left:${a}%;right:${100-b}%"></i></span><span class="lo">${Math.round(d.temperature_2m_min[k])}°</span><span class="hi">${Math.round(d.temperature_2m_max[k])}°</span></div>`}
   $o('#wx-days').innerHTML=dd;
   $('#bar-wx').innerHTML=wi(c.weather_code)+Math.round(c.temperature_2m)+'°';
 }
@@ -234,6 +259,6 @@ const wxFresh=()=>!!WX?.current&&Date.now()-(WX._at||0)<=6*3600e3;
 try{WX=JSON.parse(localStorage.getItem('rp-tv-wx'));if(wxFresh())renderWx();else WX=null}catch(e){WX=null}
 </script>
 <script src="music.js?v=2"></script>
-<script src="content.js?v=2"></script>
+<script src="content.js?v=3"></script>
 </body>
 </html>

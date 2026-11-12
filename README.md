@@ -1,12 +1,15 @@
-# Klinik TV
+# Lobby TV
 
-Klinikler için açık kaynak bekleme salonu TV sistemi. Android TV'ye APK kurulur, ekran internetten gelen içeriği gösterir. Fotoğraf, yazı, müzik, logo ve renkler uzaktan, tarayıcıdaki panelden değişir.
+Klinik, kuaför, kafe, mağaza: her işletme için açık kaynak TV ekranı sistemi. Android TV'ye APK kurulur, ekran internetten gelen içeriği gösterir. Fotoğraf, yazı, müzik, logo ve renkler uzaktan, tarayıcıdaki panelden değişir.
 
 ![Ekran](docs/kapak.png)
 
 ## Neler var
 
 - **Uzaktan yönetim:** panelden fotoğraf ekle/çıkar, slayt sırala, "Ekrana gönder" de. TV saniyeler içinde güncellenir.
+- **İki dil:** her yazının İngilizcesi girilebilir, kumandada yukarı / aşağı tuşu ekranı İngilizceye çevirir. İngilizce modda dünya haberleri gelir.
+- **Net haberler:** soru, merak başlığı ve yarım başlıklar elenir, tam cümle haberler kalır.
+- **Açık ve koyu panel:** sol alttaki düğmeyle değişir.
 - **Kendi markan:** klinik adı, logo, ikinci logo, varsayılan arka plan.
 - **Tema:** 6 hazır renk teması ve serbest renk seçici.
 - **Slayt türleri:** açılış, tedavi tanıtımı, önce/sonra, iyileşme süreci, doktor kartı, galeri, foto, video, haber, hava durumu.
@@ -34,10 +37,10 @@ Sunucuyu her klinik kendisi çalıştırır. Bir sunucu birden çok TV'yi besler
 Docker kurulu bir bilgisayar veya sunucuda:
 
 ```bash
-git clone https://github.com/merterenyuksel-sudo/klinik-tv.git
-cd klinik-tv
+git clone https://github.com/merterenyuksel-sudo/lobby-tv.git
+cd lobby-tv
 docker compose up -d --build
-docker compose logs klinik-tv
+docker compose logs lobby-tv
 ```
 
 Logda panel şifresi yazar. Kendi şifreni vermek için `.env.example` dosyasını `.env` diye kopyalayıp `ADMIN_PASS` satırını doldur.
@@ -48,7 +51,7 @@ Docker olmadan: Node.js 22 ile `node server.js`.
 
 ### 2. TV
 
-1. [Releases](https://github.com/merterenyuksel-sudo/klinik-tv/releases) sayfasından `KlinikTV.apk` indir.
+1. [Releases](https://github.com/merterenyuksel-sudo/lobby-tv/releases) sayfasından `LobbyTV.apk` indir.
 2. TV'ye USB bellek veya "Send Files to TV" ile at, kur. Bilinmeyen kaynaklara izin gerekebilir.
 3. Uygulama ilk açılışta adres sorar: `http://SUNUCU-ADRESİ:8080/` yaz.
 

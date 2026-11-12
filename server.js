@@ -1,4 +1,4 @@
-// Klinik TV · sunucu (bağımlılık yok, Node 18+)
+// Lobby TV · sunucu (bağımlılık yok, Node 18+)
 //   /            TV ekranı (player/)
 //   /admin/      yönetim paneli (şifreli)
 //   /api/content içerik (GET herkese, PUT şifreli)
@@ -28,7 +28,7 @@ const MAX_UPLOAD = 60 * 1024 * 1024;
 const MAX_VIDEO = 2 * 1024 * 1024 * 1024; // 2 GB
 const UPLOAD_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp', '.mp4', '.mp3', '.m4a', '.aac', '.ogg', '.wav']);
 const BODY_IDLE = 60e3, UPLOAD_IDLE = 120e3; // gövde gönderimi bu kadar süre durursa bağlantı kesilir
-const REALM = 'Basic realm="Klinik TV", charset="UTF-8"';
+const REALM = 'Basic realm="Lobby TV", charset="UTF-8"';
 const EMPTY_CONTENT = { version: 0, settings: {}, pools: {}, slides: [] };
 const MEDIA_ROOTS = ['media', 'demo', 'img'];
 const KIND = {};
@@ -439,7 +439,7 @@ const server = http.createServer(async (req, res) => {
       const n = getNews();
       return json(res, 200, { updated: n.updated, count: n.items.length, errors: n.errors || [] });
     }
-    if (p === '/api/news') { const n = getNews(); return json(res, 200, { updated: n.updated, items: n.items }); }
+    if (p === '/api/news') { const n = getNews(url.searchParams.get('lang') === 'en' ? 'en' : 'tr'); return json(res, 200, { updated: n.updated, items: n.items }); }
     if (p === '/api/live') {
       if (req.method === 'GET') return json(res, 200, { items: liveItems() });
       if (!liveAuthed(req)) return json(res, 401, { error: 'Anahtar gerekli (Authorization: Bearer ...)' }, req.headers.authorization ? {} : { 'WWW-Authenticate': REALM });
@@ -483,4 +483,4 @@ const server = http.createServer(async (req, res) => {
 // Tüm istek süresi sınırı (varsayılan 5 dk) büyük yüklemeleri kesiyordu. headersTimeout kalır, gövdede boşta kalma sınırı var.
 server.requestTimeout = 0;
 
-server.listen(PORT, () => console.log(`Klinik TV: http://localhost:${PORT}  ·  panel: http://localhost:${PORT}/admin/`));
+server.listen(PORT, () => console.log(`Lobby TV: http://localhost:${PORT}  ·  panel: http://localhost:${PORT}/admin/`));

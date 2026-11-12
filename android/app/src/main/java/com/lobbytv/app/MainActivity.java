@@ -1,4 +1,4 @@
-package com.kliniktv.app;
+package com.lobbytv.app;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -36,7 +36,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * Klinik TV kiosk: tam ekran WebView, TV ekranı web adresini açar.
+ * Lobby TV kiosk: tam ekran WebView, TV ekranı web adresini açar.
  * - İlk açılışta (veya GERİ tuşuna 5 kez / MENU tuşuna basınca) ayar penceresi: sunucu adresi.
  * - İnternet giderse "bağlantı bekleniyor" gösterir, kendisi tekrar dener.
  * - Bekçi: sayfa donarsa veya WebView çökerse kendini yeniden yükler.
@@ -114,7 +114,7 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);                 // TV'nin yazı boyutu ayarı tasarımı bozmasın
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
-        s.setUserAgentString(s.getUserAgentString() + " KlinikTV/1.0");
+        s.setUserAgentString(s.getUserAgentString() + " LobbyTV/1.0");
 
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -170,7 +170,7 @@ public class MainActivity extends Activity {
 
     private void goOffline() {
         offline = true;
-        showOverlay("Klinik TV\n\nBağlantı bekleniyor…");
+        showOverlay("Lobby TV\n\nBağlantı bekleniyor…");
         h.removeCallbacks(retry);
         h.postDelayed(retry, RETRY_MS);
     }
@@ -243,7 +243,7 @@ public class MainActivity extends Activity {
         box.addView(in);
 
         AlertDialog.Builder bld = new AlertDialog.Builder(this)
-                .setTitle("Klinik TV · Ayarlar")
+                .setTitle("Lobby TV · Ayarlar")
                 .setView(box)
                 .setCancelable(!url().isEmpty())
                 .setPositiveButton("Kaydet", (d, w) -> {
@@ -282,7 +282,7 @@ public class MainActivity extends Activity {
         int k = e.getKeyCode();
         if (e.getAction() != KeyEvent.ACTION_UP) {
             // medya tuşları başka uygulamanın sesini açmasın
-            return k == KeyEvent.KEYCODE_BACK || isMusicKey(k) || super.dispatchKeyEvent(e);
+            return k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_DPAD_UP || k == KeyEvent.KEYCODE_DPAD_DOWN || isMusicKey(k) || super.dispatchKeyEvent(e);
         }
         if (k == KeyEvent.KEYCODE_MENU || k == KeyEvent.KEYCODE_SETTINGS) {
             showSetup();
@@ -294,6 +294,8 @@ public class MainActivity extends Activity {
             if (++backCount >= 5) { backCount = 0; showSetup(); }
             return true;
         }
+        // yukarı / aşağı: ekran dili (Türkçe / İngilizce)
+        if (k == KeyEvent.KEYCODE_DPAD_UP || k == KeyEvent.KEYCODE_DPAD_DOWN) { web.evaluateJavascript("typeof flipLang==='function'&&flipLang()", null); return true; }
         if (k == KeyEvent.KEYCODE_DPAD_RIGHT) { web.evaluateJavascript("typeof go==='function'&&go(i+1)", null); return true; }
         if (k == KeyEvent.KEYCODE_DPAD_LEFT) { web.evaluateJavascript("typeof go==='function'&&go(i-1)", null); return true; }
         if (isMusicKey(k)) {

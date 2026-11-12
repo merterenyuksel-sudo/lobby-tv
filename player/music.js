@@ -3,7 +3,7 @@
    url: YouTube video / playlist linki, doğrudan ses linki (mp3, radyo yayını) ya da panelden yüklenen dosya (media/...). */
 const MUSIC = (() => {
   let cfg = null, key = '', order = [], pos = -1, fails = 0, timer, audio, yt, ytWait, cur = null, wantPlay = false;
-  const TV = /KlinikTV/.test(navigator.userAgent); let blocked = false, lastErr = '', ytErr = false, ytBad = 0;
+  const TV = /LobbyTV/.test(navigator.userAgent); let blocked = false, lastErr = '', ytErr = false, ytBad = 0;
 
   // &t=6330s, &t=1h45m30s, &start=90 gibi başlangıç saniyesi
   function startAt(x) {

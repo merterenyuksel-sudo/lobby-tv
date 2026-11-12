@@ -1,4 +1,4 @@
-package com.kliniktv.app;
+package com.lobbytv.app;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;

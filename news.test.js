@@ -31,12 +31,18 @@ const LEAKED = [
   'Bir bakışta ekonomide günün gelişmeleri.', 'Türkiye ve dünya gündeminin 60 saniyelik özeti.', 'Abone olmak için tıklayın',
 ];
 const KEPT = [
-  'Türk bilim insanları yeni bir bitki türü keşfetti', 'Kış turizminde rezervasyonlar arttı', 'Selin yeni albümünü çıkardı', 'Prensip anlaşması imzalandı',
-  'Sıcaklıklar mevsim normallerine dönüyor', 'Yeni gösterim tarihi açıklandı', 'Sergi ziyaretçilerini bekliyor', 'Sonuçlar bunu gösteriyor',
+  'Türk bilim insanları Toroslar\'da yeni bir bitki türü keşfetti', 'Kış turizminde rezervasyonlar geçen yıla göre yüzde 12 arttı', 'Selin yeni albümünü bu hafta dinleyicilerle buluşturdu',
+  'İki şirket arasında prensip anlaşması dün imzalandı', 'Sıcaklıklar hafta sonundan itibaren mevsim normallerine dönüyor', 'Filmin yeni gösterim tarihi yapımcı tarafından açıklandı',
+];
+// net bilgi vermeyen başlıklar: soru, merak uyandırma, alıntı, yarım başlık
+const VAGUE = [
+  'Doğu Akdeniz\'de Türk-Yunan kablo düğümü çözüldü mü', 'Raporu 6 ay boyunca kimse fark etmedi. Herkes genç yatırımcıyı konuşuyor', 'Türkiye\'nin Ay\'a ilk teması için hedef 2027',
+  'BM Genel Sekreteri Guterres: Kontrolsüz metan kirliliği çağına son verelim', 'Musk, Nvidia Üst Yöneticisi Huang\'ı işe almanın onur olacağını söyledi', 'Sergi ziyaretçilerini bekliyor',
 ];
 
 test('sızan başlıklar elenir', () => { for (const t of LEAKED) assert.equal(shown(t), false, t); });
 test('zararsız başlıklar geçer', () => { for (const t of KEPT) assert.equal(shown(t), true, t); });
+test('net bilgi vermeyen başlıklar elenir', () => { for (const t of VAGUE) assert.equal(shown(t), false, t); });
 test('BLOCK kökleri küçük harfle eşleşir', () => assert.ok(BLOCK.test(lower('BAŞBAKAN'))));
 
 test('cümle bölme sıra sayısı ve unvanda kesmez', () => {
@@ -70,8 +76,8 @@ test('Atom beslemesi ve boş besleme', () => {
 });
 
 test('uzun çizgi ekrana çıkmaz', () => {
-  assert.equal(pick([item('Yeni sezon — bilet satışları başladı')])[0].t, 'Yeni sezon, bilet satışları başladı');
-  assert.equal(pick([item('Fuar 2026–2027 takvimi açıklandı')])[0].t, 'Fuar 2026-2027 takvimi açıklandı');
+  assert.equal(pick([item('Tiyatroda yeni sezon — bilet satışları bugün başladı')])[0].t, 'Tiyatroda yeni sezon, bilet satışları bugün başladı');
+  assert.equal(pick([item('Kitap fuarının 2026–2027 takvimi dün açıklandı')])[0].t, 'Kitap fuarının 2026-2027 takvimi dün açıklandı');
 });
 
 test('görsel', () => {

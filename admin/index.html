@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Klinik TV Yönetimi</title>
+<title>Lobby TV Yönetimi</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
+<script>try{var t=localStorage.getItem('tv-admin-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){}</script>
 <script src="/music.js?v=2" defer></script>
 <script src="app.js" defer></script>
 </head>
@@ -41,18 +43,29 @@
     <symbol id="i-brand" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/><path d="M12 21a3 3 0 0 1 0-6h3"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
     <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 3v6h-6M3 21v-6h6"/><path d="M20 9a8 8 0 0 0-14-3L3 9M4 15a8 8 0 0 0 14 3l3-3"/></symbol>
   </defs>
 </svg>
 
-<header id="top">
-  <div id="brand"><b id="brandName">Klinik TV</b><span class="brand-sep">·</span><span class="brand-long">Yönetim</span></div>
-  <div id="pill" class="pill grey" role="status" aria-live="polite"></div>
-  <div id="topBtns">
+<aside id="rail" aria-label="Kısayollar">
+  <div class="rail-in">
+    <div class="rail-logo"><svg class="ic" aria-hidden="true"><use href="#i-screen"/></svg></div>
     <button id="btnUndo" class="icon" type="button" title="Geri al (Ctrl+Z)" aria-label="Geri al"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg></button>
     <button id="btnRedo" class="icon" type="button" title="Yinele (Ctrl+Shift+Z)" aria-label="Yinele"><svg class="ic" aria-hidden="true"><use href="#i-redo"/></svg></button>
-    <a id="btnHist" class="btn" href="#/gecmis"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg><span>Geçmiş</span></a>
+    <a id="btnHist" class="btn" title="Geçmiş" href="#/gecmis"><svg class="ic" aria-hidden="true"><use href="#i-history"/></svg><span>Geçmiş</span></a>
     <a id="btnTv" class="btn" href="/" target="_blank" rel="noopener" title="Bu sekme de ekran sayılır"><svg class="ic" aria-hidden="true"><use href="#i-tv"/></svg><span>TV'de aç</span></a>
+  </div>
+  <div class="rail-in foot">
+    <button id="btnTheme" class="icon" type="button" title="Açık / koyu görünüm" aria-label="Açık / koyu görünüm"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg></button>
+  </div>
+</aside>
+<div id="frame">
+<header id="top">
+  <div id="brand"><b id="brandName">Lobby TV</b><span class="brand-long">Yönetim paneli</span></div>
+  <div id="pill" class="pill grey" role="status" aria-live="polite"></div>
+  <div id="topBtns">
     <button id="btnSend" class="primary" type="button" disabled><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg><span>Ekrana gönder</span><span id="sendCount" class="count" hidden></span></button>
   </div>
 </header>
@@ -60,11 +73,14 @@
 <div id="narrowNote">Panel bilgisayar ekranı için tasarlandı</div>
 <div id="shell">
   <nav id="menu" aria-label="Bölümler">
+    <div class="mlabel">İçerik</div>
     <a data-r="akis" href="#/akis" title="Ekran akışı"><svg class="ic" aria-hidden="true"><use href="#i-flow"/></svg><span>Ekran akışı</span><i class="dot" hidden></i></a>
     <a data-r="fotograflar" href="#/fotograflar" title="Fotoğraflar"><svg class="ic" aria-hidden="true"><use href="#i-photo"/></svg><span>Fotoğraflar</span></a>
     <a data-r="altyazi" href="#/altyazi" title="Alt yazı ve haber"><svg class="ic" aria-hidden="true"><use href="#i-ticker"/></svg><span>Alt yazı ve haber</span></a>
     <a data-r="muzik" href="#/muzik" title="Müzik"><svg class="ic" aria-hidden="true"><use href="#i-music"/></svg><span>Müzik</span></a>
     <a data-r="marka" href="#/marka" title="Marka ve tema"><svg class="ic" aria-hidden="true"><use href="#i-brand"/></svg><span>Marka ve tema</span></a>
+    <div class="msep"></div>
+    <div class="mlabel">Durum</div>
     <a data-r="durum" href="#/durum" title="Ekran durumu"><svg class="ic" aria-hidden="true"><use href="#i-screen"/></svg><span>Ekran durumu</span><i class="dot" hidden></i></a>
   </nav>
   <main id="route"></main>
@@ -82,8 +98,10 @@
     <div id="dockPanel"></div>
   </aside>
 </div>
+</div>
 <aside id="gecmis" aria-label="Geçmiş" hidden></aside>
 <div id="uploads"></div>
 <div id="toasts" role="status" aria-live="polite"></div>
+<script>(function(){var b=document.getElementById('btnTheme'),r=document.documentElement;function paint(){b.querySelector('use').setAttribute('href',r.dataset.theme==='dark'?'#i-sun':'#i-moon')}b.addEventListener('click',function(){r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('tv-admin-theme',r.dataset.theme)}catch(e){}paint()});paint()})()</script>
 </body>
 </html>

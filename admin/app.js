@@ -1,4 +1,4 @@
-/* Klinik TV Yönetim Paneli. Tek dosya, framework yok. Şifre JS tarafından asla okunmaz: tüm çağrılar tarayıcının Basic oturumuyla gider. */
+/* Lobby TV Yönetim Paneli. Tek dosya, framework yok. Şifre JS tarafından asla okunmaz: tüm çağrılar tarayıcının Basic oturumuyla gider. */
 'use strict';
 
 /* ===== state ===== */
@@ -315,6 +315,7 @@ function diffSlide(o,s,i,out){
     const a=o[k],b=s[k];if(serialize(a)===serialize(b))continue;
     if(k==='on'){push(b===false?`${n} kapatıldı`:`${n} açıldı`)}
     else if(k==='sec')push(`${n}: süre ${a??10} → ${b??10} sn`);
+    else if(k==='en')push(`${n}: İngilizce yazılar değişti`);
     else if(FIELD[k])push(`${n}: ${FIELD[k]} '${clip(a)}' → '${clip(b)}'`);
     else if(k==='img'||k==='src')push(`${n}: fotoğraf değişti`);
     else if(k==='bg')push(`${n}: arka plan ${b==null?'otomatik oldu':b===''?'kaldırıldı':'değişti'}`);
@@ -433,15 +434,15 @@ function fieldText(spec,obj,base,after){
   const inp=el(spec.multi?'textarea':'input',{type:spec.multi?undefined:'text',value:obj[spec.k]??'',placeholder:spec.placeholder||'','data-path':path,rows:spec.multi?3:undefined,'aria-label':spec.label});
   const upd=()=>{const n=[...inp.value].length;if(spec.limit){cnt.textContent=`${n} / ${spec.limit}`;cnt.classList.toggle('over',n>spec.limit)}};
   upd();
-  inp.addEventListener('input',()=>{edit(()=>{const v=inp.value;if(v===''&&!had)delete obj[spec.k];else obj[spec.k]=v},path);upd();after?.()});
+  inp.addEventListener('input',()=>{edit(()=>{spec.attach?.();const v=inp.value;if(v===''&&!had)delete obj[spec.k];else obj[spec.k]=v},path);upd();after?.()});
   return el('label',{class:'f'},el('span',{class:'lab'},spec.label,spec.caps&&el('small',{text:"TV'de büyük harfle yazılır"}),cnt),inp,msgsBox(path));
 }
-function fieldFacts(obj,base){
+function fieldFacts(obj,base,attach){
   const rows=[0,1,2].map(i=>{
     const cur=()=>(Array.isArray(obj.facts)?obj.facts[i]:null)||{v:'',l:''};
     const mk=(key,ph,lim)=>{const path=`${base}:facts:${i}:${key}`;
       const inp=el('input',{type:'text',value:cur()[key]??'',placeholder:ph,'data-path':path,'aria-label':`Kutucuk ${i+1} ${key==='v'?'değeri':'açıklaması'}`});
-      inp.addEventListener('input',()=>edit(()=>{const had='facts' in obj;const a=Array.isArray(obj.facts)?obj.facts.slice():[];while(a.length<=i)a.push({v:'',l:''});a[i]={...a[i],[key]:inp.value};
+      inp.addEventListener('input',()=>edit(()=>{attach?.();const had='facts' in obj;const a=Array.isArray(obj.facts)?obj.facts.slice():[];while(a.length<=i)a.push({v:'',l:''});a[i]={...a[i],[key]:inp.value};
         while(a.length&&!(a[a.length-1]?.v||a[a.length-1]?.l))a.pop();if(!a.length&&!had)delete obj.facts;else obj.facts=a},`${base}:facts`));
       return [inp,msgsBox(path)]};
     return el('div',{class:'factrow'},el('div',{class:'two'},el('div',{},mk('v','15 dk')),el('div',{},mk('l','Uygulama süresi'))));
@@ -629,7 +630,7 @@ function sendPreview(){
   if(!['akis','fotograflar','altyazi'].includes(ui.route)&&!ui.histView)return;
   const v=curView();if(!v)return;
   lastSent=v;
-  const m={type:'render',content:v.content,at:v.at};if(Number.isInteger(v.pick))m.pick=v.pick;
+  const m={type:'render',content:v.content,at:v.at,lang:ui.lang||'tr'};if(Number.isInteger(v.pick))m.pick=v.pick;
   pvPost(m);
 }
 function pvOverlay(text){const o=$('#pvOverlay');o.hidden=!text;o.textContent=text?`Bu slayt TV'de atlanır: ${text}`:''}
@@ -839,6 +840,13 @@ function renderEditor(){
     const after=sch.cards?paintTabs:null;
     const txt=sch.texts.map(f=>f.w==='facts'?fieldFacts(ctx,ctxBase):fieldText(f,ctx,ctxBase,after));
     if(txt.length)kids.push(el('section',{class:'card'},el('h3',{text:'Yazılar'}),el('div',{id:'edFit',class:'badges',style:'margin-bottom:8px'}),txt));
+    if(txt.length){
+      /* İngilizce karşılıklar: ctx.en içinde durur, boş alan TV'de Türkçe gösterilir */
+      const en=ctx.en&&typeof ctx.en==='object'?ctx.en:{},att=()=>{if(ctx.en!==en)ctx.en=en},eb=ctxBase+':en';
+      const etx=sch.texts.map(f=>f.w==='facts'?fieldFacts(en,eb,att):fieldText({...f,caps:false,attach:att,placeholder:ctx[f.k]||f.placeholder||''},en,eb,null));
+      kids.push(el('details',{class:'card',open:!!ui.enOpen,on:{toggle:e=>{ui.enOpen=e.target.open}}},el('summary',{text:'İngilizce yazılar (English)'}),
+        el('div',{class:'hint small',style:'margin-bottom:8px',text:"Kumandada yukarı ya da aşağı tuşu ekranı İngilizceye çevirir. Boş bırakılan alan TV'de Türkçe görünür."}),etx));
+    }
     const med=sch.media.map(f=>renderMediaSpec(f,ctx,ctxBase,s,base)).filter(Boolean);
     if(med.length)kids.push(el('section',{class:'card'},el('h3',{text:sch.texts.length||s.type==='video'||s.type==='photo'?'Fotoğraf':'İçerik'}),med));
   }
@@ -907,7 +915,8 @@ function dockAkis(){
   const p=$('#dockPanel');const s=curSlide();const kids=[];
   const seg=el('div',{class:'seg'},[['one','Bu slayt'],['all','Tüm akış']].map(([v,t])=>btn(t,()=>{if(ui.mode===v)return;ui.mode=v;if(ui.playing)stopPlay(true);dockAkis();pushPreview()},ui.mode===v?'on':'')));
   const head=el('div',{class:'dock-head'},seg,ui.mode==='all'&&btn(ui.playing?[ic('stop'),'Durdur']:[ic('play'),'Oynat'],()=>ui.playing?stopPlay():startPlay(),ui.playing?'small':'small primary'),
-    el('span',{class:'sp'}),btn([ic('expand'),'Tam ekran'],()=>setFull(true),'small'));
+    el('span',{class:'sp'}),btn(ui.lang==='en'?'English':'Türkçe',()=>{ui.lang=ui.lang==='en'?'tr':'en';if(ui.playing)stopPlay(true);dockAkis();sendPreview()},'small',{title:'Önizleme dili'}),
+    btn([ic('expand'),'Tam ekran'],()=>setFull(true),'small'));
   kids.push(head);
   if(s&&['case','casewall','gallery'].includes(s.type)&&!ui.playing){const n=poolLen(s),sel=state.selection;
     if(n>0){const step=d=>{sel.pick=((sel.pick||0)+d+n)%n;dockAkis();pushPreview()};
@@ -1626,7 +1635,7 @@ function rerender(){
 function afterRender(){if(ui.pendingFocus){const p=ui.pendingFocus;ui.pendingFocus=null;requestAnimationFrame(()=>pressFocus(p))}paintMsgs()}
 function renderTop(){
   if(!state.draft)return;
-  $('#brandName').textContent=state.draft.settings?.brand?.name||'Klinik TV';
+  $('#brandName').textContent=state.draft.settings?.brand?.name||'Lobby TV';
   const pill=$('#pill'),n=state.changes.length,errs=state.issues.filter(x=>x.level==='error').length;
   let cls,icon,txt;
   if(state.offline){cls='grey';icon='offline';txt='Çevrimdışı'}

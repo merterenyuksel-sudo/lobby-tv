@@ -11,6 +11,15 @@ const DEFAULT_FEEDS = [
   { src: 'NTV', url: 'https://www.ntv.com.tr/dunya.rss', cat: 'Dünya' },
   { src: 'TRT Haber', url: 'https://www.trthaber.com/bilim_teknoloji_articles.rss', cat: 'Bilim' },
 ];
+// İngilizce ekran: yalnızca dünya haberleri
+const RSS_EN = [
+  { src: 'BBC News', url: 'https://feeds.bbci.co.uk/news/world/rss.xml', cat: 'World', lang: 'en' },
+  { src: 'BBC News', url: 'https://feeds.bbci.co.uk/news/science_and_environment/rss.xml', cat: 'Science', lang: 'en' },
+  { src: 'BBC News', url: 'https://feeds.bbci.co.uk/news/technology/rss.xml', cat: 'Technology', lang: 'en' },
+  { src: 'BBC News', url: 'https://feeds.bbci.co.uk/news/health/rss.xml', cat: 'Health', lang: 'en' },
+  { src: 'DW', url: 'https://rss.dw.com/rdf/rss-en-all', cat: 'World', lang: 'en' },
+  { src: 'The Guardian', url: 'https://www.theguardian.com/world/rss', cat: 'World', lang: 'en' },
+];
 const MAX_AGE = 36 * 3600e3;
 
 // Klinikte gösterilmeyecek konular (küçük harf, Türkçe). Metin: kelime başından eşleşir; RegExp: istisnası olan kök ya da tam kelime.
@@ -37,7 +46,22 @@ const WORLD_STEM = 'abd amerika almanya alman ingiltere ingiliz fransa fransız 
 const WORLD_WORD = 'çin çinli rus ruslar fas mısır küba kore koreli iran iranlı şili tunus libya sudan kenya bae ab bm euro'.split(' ');
 const WORLD_HINT = new RegExp(`(?<![\\p{L}\\p{N}])(?:${WORLD_STEM.join('|')}|(?:${WORLD_WORD.join('|')})${WORD_END}|güney kore|kuzey kore|güney afrika|yeni zelanda|new york|hollywood|birleşmiş milletler|avrupa birliği|küresel)`, 'u');
 
-const lower = s => s.toLocaleLowerCase('tr');
+// İngilizce haberler için aynı süzgeç (kelime başından eşleşir)
+const BLOCK_EN = new RegExp('(?<![a-z0-9])(?:' + [
+  'investigat', 'arrest', 'detain', 'indict', 'court', 'trial', 'lawsuit', 'sue[sd]?\\b', 'jail', 'prison', 'sentenc', 'convict', 'verdict', 'judge', 'custody',
+  'election', 'vote', 'voting', 'ballot', 'parliament', 'senate', 'senator', 'congress', 'minister', 'president', 'government', 'opposition', 'politic', 'party\\b', 'republican', 'democrat', 'trump', 'biden', 'putin', 'netanyahu', 'erdogan', 'zelensk', 'white house', 'kremlin', 'ambassador', 'diplomat', 'sanction', 'tariff', 'prince\\b', 'king\\b', 'royal',
+  'dead', 'death', 'dies?\\b', 'died', 'dying', 'kill', 'murder', 'massacre', 'body\\b', 'bodies', 'funeral', 'suicide', 'injur', 'wound', 'violen', 'execut', 'drown', 'victim', 'fatal', 'stab', 'shot\\b', 'shoot', 'gun', 'corpse', 'grave',
+  'crash', 'accident', 'attack', 'war\\b', 'wars\\b', 'warfare', 'bomb', 'blast', 'explosi', 'missile', 'terror', 'weapon', 'clash', 'troops', 'soldier', 'army', 'military', 'militant', 'rebel', 'strike', 'drone', 'nuclear', 'hostage', 'ceasefire', 'invasi', 'conflict', 'airstrike', 'nato',
+  'suspect', 'fugitive', 'crime', 'criminal', 'threat', 'police', 'fraud', 'scandal', 'corrupt', 'abuse', 'assault', 'rape', 'harass', 'traffick', 'drug', 'smuggl', 'kidnap', 'coup', 'protest', 'riot', 'unrest', 'refugee', 'migrant', 'asylum', 'deport', 'immigra',
+  'gaza', 'israel', 'hamas', 'hezbollah', 'houthi', 'ukrain', 'russia', 'iran', 'syria', 'taliban', 'isis', 'sudan',
+  'earthquake', 'quake', 'wildfire', 'fire\\b', 'fires\\b', 'flood', 'landslide', 'hurricane', 'typhoon', 'cyclone', 'storm', 'tsunami', 'disaster', 'outbreak', 'epidemic', 'pandemic', 'cancer', 'tumou?r', 'famine', 'starv',
+  'abusi', 'offensive', 'attorney', 'legal battle', 'job loss', 'exile', 'disgrac', 'apologi', 'authoritarian', 'shortage', 'fined', 'flu\\b', 'virus', 'infect', 'disease', 'religio', 'lesbian', 'gay\\b',
+  'bankrupt', 'crisis', 'collapse', 'recession', 'layoff', 'racis', 'sex', 'porn', 'nazi', 'genocide', 'slave', 'torture', 'emergency', 'evacuat', 'rescue', 'missing', 'surviv',
+].join('|') + ')');
+const BANNED_EN = /(?<![a-z0-9])(?:expert|best|guarantee|free)(?![a-z0-9])/;
+const TEASER_EN = /^(?:watch|listen|live|in pictures|quiz|video)\b|\bnewsletter\b|^sign up|what we know|\?$/;
+
+const lower = (s, lang) => (lang === 'en' ? s.toLowerCase() : s.toLocaleLowerCase('tr'));
 function category(title, text, foreign) {
   const s = lower(`${title} ${text}`);
   if (TR_HINT.test(s)) return 'Türkiye';
@@ -64,7 +88,7 @@ const CUT_OFF = new RegExp(`(?:^|\\s)(?:\\d+|${ABBR})\\.$`, 'u');
 function sentence(title, desc) {
   const first = (desc || '').split(SENTENCE_END)[0].trim();
   // "Şirketin…", "Bu…", "Açıklamada…" gibi başlıksız anlaşılmayan cümleler yerine başlık
-  const vague = /^(şirketin|şirket|bu |bunun|söz konusu|açıklamada|konuya|kendisi|ayrıca|öte yandan|bununla)/i.test(first.toLocaleLowerCase('tr'));
+  const vague = /^(şirketin|şirket|bu |bunun|söz konusu|açıklamada|konuya|kendisi|ayrıca|öte yandan|bununla|it |its |this |these |that |he |she |they |his |her |their |but |and |meanwhile|however)/i.test(first.toLocaleLowerCase('tr'));
   if (!vague && first.length >= 40 && first.length <= 160 && /[.!?]$/.test(first) && !CUT_OFF.test(first)) return first;
   const t = title.trim();
   return t.length <= 130 ? t : '';
@@ -92,10 +116,18 @@ function thumb(it) {
   return '';
 }
 
-async function fetchText(url) {
-  const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 KlinikTV' }, signal: AbortSignal.timeout(20000) });
-  if (!r.ok) throw new Error(`${r.status}`);
-  return r.text();
+// Kaynak anlık yanıt vermezse (ağ kesintisi, 5xx) iki kez daha denenir; tek seferlik hata panele yansımaz
+async function fetchText(url, tries = 3) {
+  for (let k = 1; ; k++) {
+    try {
+      const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; TVSignage/1.0)', Accept: 'application/rss+xml, application/xml, text/xml, */*' }, signal: AbortSignal.timeout(20000) });
+      if (!r.ok) throw new Error(`${r.status}`);
+      return await r.text();
+    } catch (e) {
+      if (k >= tries) throw e;
+      await new Promise(ok => setTimeout(ok, 1500 * k));
+    }
+  }
 }
 
 // RSS (<item>) ve Atom (<entry>). Tarihi okunamayan haber at=null olur ve pick() tarafından elenir.
@@ -112,21 +144,43 @@ function parseFeed(xml, s) {
 }
 const fromRss = async s => parseFeed(await fetchText(s.url), s);
 
+// Net bilgi süzgeci: soru, merak uyandırma ve yarım başlık elenir; "kim ne yaptı, ne oldu" diyen tam cümle kalır.
+// Dönüş: -1 = ekrana çıkmaz, 0+ = puan (rakam içeren ve tam cümle olan haber öne alınır).
+const BAIT_TR = /(?<![\p{L}\p{N}])(?:kimse|herkes|işte|bakın|şok|flaş|bomba|olay oldu|gündem oldu|viral|sosyal medya|şaşırt|şaşkın|görenler|duyanlar|inanılmaz|inanamayacak|ortalık|tepki çek|dikkat çek|gözler|merak|sır(?:rı)?(?![\p{L}])|peki|nedir|nasıl|neden|niçin|kimdir|hangi|ne zaman|ne kadar|ne oldu|kaç(?![\p{L}])|mercek|masada|perde arkası|izle|video|canlı|son dakika|detaylar|ayrıntılar|o an|o isim|bu sözler|bu görüntü|dedi|diyor|iddia|söyledi|konuştu|yorumladı|değerlendirdi|sitem|çağrı|mesaj)/u;
+const BAIT_EN = /(?<![a-z0-9])(?:here's|here is|what to know|what we know|everything you|you need|this is|the story|inside|meet the|why|how|who is|what is|what's|could|should|may be|might|opinion|analysis|explained|revealed|secret|shock|stunning|you won't|watch|listen|says|said|claims|warns|urges|calls for|tells|told|asks)(?![a-z0-9])/;
+// Türkçe cümle yüklemle biter: çıktı, açıkladı, artıyor, olacak, başlamış, edildi...
+const VERB_END_TR = /(?:[dt][ıiuü]|[dt][ıiuü]r|[dt][ıiuü]lar|[dt][ıiuü]ler|[ıiuü]yor|[ae]c[ae]k|m[ıiuü]ş|[dt][ıiuü]k)$/u;
+function quality(n, lang) {
+  const raw = (n.t || '').trim(), t = lower(raw, lang).replace(/[.!…"”’'\s]+$/u, '');
+  if (!t || /[?…]|\.\.\./.test(raw) || /:\s/.test(raw)) return -1; // soru, üç nokta, "X: Y" alıntı başlığı
+  const words = t.split(/\s+/);
+  if (words.length < 6) return -1; // çok kısa başlık bilgi vermez
+  if (lang === 'en') {
+    if (BAIT_EN.test(t) || /^(?:is|are|was|were|can|will|do|does|did|has|have)\s/.test(t)) return -1;
+  } else {
+    if (BAIT_TR.test(t) || /\sm[ıiuü]$/u.test(t) || !VERB_END_TR.test(words.at(-1))) return -1;
+  }
+  return (/\p{N}/u.test(raw) ? 2 : 0) + (/[.]$/.test(raw) ? 1 : 0);
+}
+
 const fresh = n => Date.now() - n.at <= MAX_AGE;
-const unfit = n => {
-  const t = lower(n.t), key = lower(n.key || ''), all = `${t} ${key}`;
+const unfit = (n, lang) => {
+  const t = lower(n.t, lang), key = lower(n.key || '', lang), all = `${t} ${key}`;
+  if (lang === 'en') return BLOCK_EN.test(all) || BANNED_EN.test(all) || TEASER_EN.test(t) || TEASER_EN.test(key);
   return BLOCK.test(all) || BANNED.test(all) || TEASER.test(t) || TEASER.test(key);
 };
 const noDash = t => t.replace(/(\d)\s*[—–]\s*(?=\d)/g, '$1-').replace(/\s*[—–]\s*/g, ', ').replace(/^[,\s]+|[,\s]+$/g, '');
 
-function pick(all) {
+function pick(all, lang) {
   const seen = new Set();
   const ok = all.map(n => ({ ...n, t: noDash(n.t || '') })).filter(n => {
-    if (!n.t || !n.at || !fresh(n) || unfit(n)) return false;
-    const k = lower(n.t).replace(/[^a-zçğıöşü0-9]/g, '').slice(0, 40);
+    if (!n.t || !n.at || !fresh(n) || unfit(n, lang)) return false;
+    n.q = quality(n, lang);
+    if (n.q < 0) return false;
+    const k = lower(n.t, lang).replace(/[^a-zçğıöşü0-9]/g, '').slice(0, 40);
     if (seen.has(k)) return false;
     seen.add(k); return true;
-  }).sort((a, b) => b.at - a.at);
+  }).sort((a, b) => (b.at + b.q * 3 * 3600e3) - (a.at + a.q * 3 * 3600e3));
   // kategorileri sırayla karıştır: Türkiye, Dünya, Ekonomi, Bilim…
   const by = {};
   for (const n of ok) (by[n.cat] ||= []).push(n);
@@ -142,10 +196,11 @@ const cleanFeeds = list => (Array.isArray(list) ? list : [])
 
 function start(dataDir, onUpdate, getFeeds) {
   const file = path.join(dataDir, 'news.json');
-  let cache = { updated: 0, items: [], errors: [] };
+  let cache = { updated: 0, items: [], errors: [], en: { updated: 0, items: [] } };
   try {
     const c = JSON.parse(fs.readFileSync(file, 'utf8'));
-    cache = { ...cache, ...c, errors: c.errors || [], items: (c.items || []).filter(n => fresh(n) && !unfit(n)) };
+    cache = { ...cache, ...c, errors: c.errors || [], items: (c.items || []).filter(n => fresh(n) && !unfit(n)),
+      en: { updated: c.en?.updated || 0, items: (c.en?.items || []).filter(n => fresh(n) && !unfit(n, 'en')) } };
   } catch {}
   async function run() {
     const errors = [], all = [];
@@ -153,9 +208,14 @@ function start(dataDir, onUpdate, getFeeds) {
     const RSS = feeds.length ? feeds : DEFAULT_FEEDS;
     const res = await Promise.allSettled(RSS.map(fromRss));
     res.forEach((r, k) => r.status === 'fulfilled' ? all.push(...r.value) : errors.push(`${RSS[k].src}: ${r.reason?.name === 'TimeoutError' ? 'zaman aşımı' : r.reason?.message}`));
+    const enAll = [];
+    const resEn = await Promise.allSettled(RSS_EN.map(fromRss));
+    resEn.forEach((r, k) => r.status === 'fulfilled' ? enAll.push(...r.value) : errors.push(`${RSS_EN[k].src} (EN): ${r.reason?.name === 'TimeoutError' ? 'zaman aşımı' : r.reason?.message}`));
+    const enItems = pick(enAll, 'en');
+    const en = enItems.length ? { updated: Date.now(), items: enItems } : cache.en;
     const items = pick(all);
-    if (items.length) {
-      cache = { updated: Date.now(), items, errors };
+    if (items.length || enItems.length) {
+      cache = items.length ? { updated: Date.now(), items, errors, en } : { ...cache, errors, en };
       fs.writeFileSync(file, JSON.stringify(cache));
       onUpdate && onUpdate();
     } else cache.errors = errors;
@@ -164,9 +224,9 @@ function start(dataDir, onUpdate, getFeeds) {
   run().catch(e => console.warn('Haber:', e.message));
   setInterval(() => run().catch(e => console.warn('Haber:', e.message)), 20 * 60e3);
   // Kaynaklar susarsa eski haber sonsuza dek ekranda kalmasın
-  const get = () => ({ ...cache, items: cache.items.filter(fresh) });
+  const get = lang => (lang === 'en' ? { updated: cache.en.updated, errors: cache.errors, items: cache.en.items.filter(fresh) } : { ...cache, items: cache.items.filter(fresh) });
   get.refresh = () => run().catch(e => console.warn('Haber:', e.message));
   return get;
 }
 
-module.exports = { start, cleanFeeds, DEFAULT_FEEDS, pick, parseFeed, sentence, thumb, category, decode, BLOCK, BANNED, TEASER };
+module.exports = { start, cleanFeeds, DEFAULT_FEEDS, pick, quality, RSS_EN, fromRss, unfit, parseFeed, sentence, thumb, category, decode, BLOCK, BANNED, TEASER };
