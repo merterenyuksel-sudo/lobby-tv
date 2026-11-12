@@ -243,7 +243,7 @@ public class MainActivity extends Activity {
         box.addView(in);
 
         AlertDialog.Builder bld = new AlertDialog.Builder(this)
-                .setTitle("Lobby TV · Ayarlar")
+                .setTitle("Lobby TV ayarları")
                 .setView(box)
                 .setCancelable(!url().isEmpty())
                 .setPositiveButton("Kaydet", (d, w) -> {

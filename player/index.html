@@ -209,7 +209,7 @@ const STR={
 const T=k=>STR[LANG][k];
 /* içerikteki İngilizce karşılık: {..., en:{t1,body,...}} */
 const DICT={'Önden':'Front','Alttan':'Base view','Üstten':'Top view','Sağ profil':'Right profile','Sol profil':'Left profile','Yarım profil':'Three-quarter view',
-  'Sağ yarım profil':'Right three-quarter','Sol yarım profil':'Left three-quarter','Ameliyat masasında':'On the table','Önce / sonra':'Before / after'};
+  'Sağ yarım profil':'Right three-quarter','Sol yarım profil':'Left three-quarter','Ameliyat masasında':'On the table','Önce / sonra':'Before / after','Hava':'Weather','Hava durumu':'Weather','Duyuru':'Notice','Bilgi':'Info','Randevu':'Appointments'};
 function LOC(o){
   if(LANG!=='en'||!o||typeof o!=='object')return o;const r={...o},en=o.en&&typeof o.en==='object'?o.en:{};
   for(const k of ['m','v','label','kicker'])if(DICT[r[k]])r[k]=DICT[r[k]];

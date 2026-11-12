@@ -24,7 +24,11 @@
    },
    {
     "label": "Örnek Klinik",
-    "text": "Randevu için resepsiyona danışabilirsiniz"
+    "text": "Randevu için resepsiyona danışabilirsiniz",
+    "en": {
+     "label": "Sample Clinic",
+     "text": "Please ask at reception to book an appointment"
+    }
    }
   ],
   "newsInTicker": true,
