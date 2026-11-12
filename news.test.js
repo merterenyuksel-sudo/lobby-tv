@@ -38,6 +38,8 @@ const KEPT = [
 const VAGUE = [
   'Doğu Akdeniz\'de Türk-Yunan kablo düğümü çözüldü mü', 'Raporu 6 ay boyunca kimse fark etmedi. Herkes genç yatırımcıyı konuşuyor', 'Türkiye\'nin Ay\'a ilk teması için hedef 2027',
   'BM Genel Sekreteri Guterres: Kontrolsüz metan kirliliği çağına son verelim', 'Musk, Nvidia Üst Yöneticisi Huang\'ı işe almanın onur olacağını söyledi', 'Sergi ziyaretçilerini bekliyor',
+  've son Enflasyon Raporunu açıklayan TCMB Başkanı "2026 yıl sonu enflasyon tahminimizi yüzde 29,5 olarak güncelledik.',
+  'TCMB Başkanı "2026 yıl sonu enflasyon tahminimizi yüzde 29,5 olarak güncelledik" açıklamasını yaptı',
 ];
 
 test('sızan başlıklar elenir', () => { for (const t of LEAKED) assert.equal(shown(t), false, t); });

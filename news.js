@@ -153,6 +153,8 @@ const VERB_END_TR = /(?:[dt][ıiuü]|[dt][ıiuü]r|[dt][ıiuü]lar|[dt][ıiuü]l
 function quality(n, lang) {
   const raw = (n.t || '').trim(), t = lower(raw, lang).replace(/[.!…"”’'\s]+$/u, '');
   if (!t || /[?…]|\.\.\./.test(raw) || /:\s/.test(raw)) return -1; // soru, üç nokta, "X: Y" alıntı başlığı
+  if (/["“”«»][^"“”«»]*(?:\s+[^"“”«»\s]+){3,}["“”«»]/u.test(raw)) return -1; // tırnak içinde 4+ kelime: birinin sözü, haber cümlesi değil
+  if (/^\p{Ll}/u.test(raw) || (raw.match(/"/g) || []).length % 2 || (raw.match(/“/g) || []).length !== (raw.match(/”/g) || []).length) return -1; // yarım cümle: küçük harfle başlar ya da tırnak kapanmaz
   const words = t.split(/\s+/);
   if (words.length < 6) return -1; // çok kısa başlık bilgi vermez
   if (lang === 'en') {
@@ -199,8 +201,8 @@ function start(dataDir, onUpdate, getFeeds) {
   let cache = { updated: 0, items: [], errors: [], en: { updated: 0, items: [] } };
   try {
     const c = JSON.parse(fs.readFileSync(file, 'utf8'));
-    cache = { ...cache, ...c, errors: c.errors || [], items: (c.items || []).filter(n => fresh(n) && !unfit(n)),
-      en: { updated: c.en?.updated || 0, items: (c.en?.items || []).filter(n => fresh(n) && !unfit(n, 'en')) } };
+    cache = { ...cache, ...c, errors: c.errors || [], items: (c.items || []).filter(n => fresh(n) && !unfit(n) && quality(n, 'tr') >= 0),
+      en: { updated: c.en?.updated || 0, items: (c.en?.items || []).filter(n => fresh(n) && !unfit(n, 'en') && quality(n, 'en') >= 0) } };
   } catch {}
   async function run() {
     const errors = [], all = [];
