@@ -2,27 +2,27 @@ package com.lobbytv.app;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.InputType;
-import android.view.Gravity;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -37,7 +37,7 @@ import android.widget.TextView;
 
 /**
  * Lobby TV kiosk: tam ekran WebView, TV ekranı web adresini açar.
- * - İlk açılışta (veya GERİ tuşuna 5 kez / MENU tuşuna basınca) ayar penceresi: sunucu adresi.
+ * - İlk açılışta (veya GERİ tuşuna 5 kez / MENU tuşuna basınca) kurulum ekranı: sunucu adresi.
  * - İnternet giderse "bağlantı bekleniyor" gösterir, kendisi tekrar dener.
  * - Bekçi: sayfa donarsa veya WebView çökerse kendini yeniden yükler.
  */
@@ -53,14 +53,16 @@ public class MainActivity extends Activity {
     private final Handler h = new Handler(Looper.getMainLooper());
     private FrameLayout root;
     private WebView web;
-    private TextView overlay;
+    private Plates ui;
+    private LinearLayout overlay;
+    private TextView overlayUrl;
     private SharedPreferences prefs;
 
     private long lastAlive = 0;
     private boolean offline = false;
     private int backCount = 0;
     private long backFirst = 0;
-    private AlertDialog dialog;
+    private Dialog dialog;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -72,11 +74,8 @@ public class MainActivity extends Activity {
 
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
-        overlay = new TextView(this);
-        overlay.setTextColor(0xFFE3D4BD);
-        overlay.setTextSize(22);
-        overlay.setGravity(Gravity.CENTER);
-        overlay.setBackgroundColor(Color.BLACK);
+        ui = new Plates(this);
+        overlay = buildOverlay();
         overlay.setVisibility(View.GONE);
         setContentView(root);
 
@@ -114,7 +113,7 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);                 // TV'nin yazı boyutu ayarı tasarımı bozmasın
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
-        s.setUserAgentString(s.getUserAgentString() + " LobbyTV/1.0");
+        s.setUserAgentString(s.getUserAgentString() + " LobbyTV/2.0");
 
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -170,7 +169,8 @@ public class MainActivity extends Activity {
 
     private void goOffline() {
         offline = true;
-        showOverlay("Lobby TV\n\nBağlantı bekleniyor…");
+        overlayUrl.setText(url());
+        overlay.setVisibility(View.VISIBLE);
         h.removeCallbacks(retry);
         h.postDelayed(retry, RETRY_MS);
     }
@@ -216,59 +216,121 @@ public class MainActivity extends Activity {
         }
     };
 
-    private void showOverlay(String text) {
-        overlay.setText(text);
-        overlay.setVisibility(View.VISIBLE);
+    /** Sunucuya ulaşılamayınca görünen ekran: salondakiler için saat, kurulumu yapan için adres. */
+    private LinearLayout buildOverlay() {
+        int fill = ViewGroup.LayoutParams.MATCH_PARENT, wrap = ViewGroup.LayoutParams.WRAP_CONTENT;
+        LinearLayout all = ui.plate(Plates.PAPER, true);
+        LinearLayout top = ui.plate(Plates.CORAL, true);
+        top.setPadding(ui.px(48), ui.px(40), ui.px(48), ui.px(36));
+        top.addView(ui.text("Lobby TV", 20, true));
+        top.addView(ui.spring());
+        top.addView(ui.text("Bağlantı bekleniyor", 72, true));
+        top.addView(ui.text("Bağlantı gelince ekran kendiliğinden açılır.", 20, false), ui.gap(wrap, 14, 0));
+        all.addView(top, ui.size(fill, 0, 63));
+        LinearLayout low = ui.plate(Plates.PAPER, false);
+        LinearLayout time = ui.plate(Plates.YELLOW, true);
+        time.setPadding(ui.px(48), 0, ui.px(20), ui.px(30));
+        time.addView(ui.spring());
+        time.addView(ui.clock(92));
+        low.addView(time, ui.size(0, fill, 42));
+        LinearLayout info = ui.plate(Plates.PAPER, true);
+        info.setPadding(ui.px(36), ui.px(30), ui.px(48), ui.px(30));
+        info.addView(ui.text("Sunucu adresi", 16, false));
+        overlayUrl = ui.text("", 24, true);
+        info.addView(overlayUrl, ui.gap(wrap, 6, 0));
+        info.addView(ui.spring());
+        TextView hint = ui.text("Adresi değiştirmek için kumandada geri tuşuna 5 kez basın.", 16, false);
+        hint.setTextColor(Plates.MUTED);
+        info.addView(hint);
+        low.addView(info, ui.size(0, fill, 58));
+        all.addView(low, ui.size(fill, 0, 37));
+        return all;
     }
 
     private void hideOverlay() {
         overlay.setVisibility(View.GONE);
     }
 
-    // ---- ayar penceresi ----
+    // ---- kurulum ekranı ----
     private void showSetup() {
         if (dialog != null && dialog.isShowing()) return;
-        int pad = (int) (24 * getResources().getDisplayMetrics().density);
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(pad, pad / 2, pad, 0);
-        TextView hint = new TextView(this);
-        hint.setText("TV ekranı adresi (ör. http://192.168.1.20:8080/ veya https://tv.klinigim.com/)");
+        int fill = ViewGroup.LayoutParams.MATCH_PARENT, wrap = ViewGroup.LayoutParams.WRAP_CONTENT;
+        LinearLayout all = ui.plate(Plates.PAPER, false);
+
+        LinearLayout left = ui.plate(Plates.CORAL, true);
+        left.setPadding(ui.px(48), ui.px(40), ui.px(32), ui.px(40));
+        left.addView(ui.text("Lobby TV", 20, true));
+        left.addView(ui.spring());
+        left.addView(ui.text("Ekranı\nbağlayın", 68, true));
+        all.addView(left, ui.size(0, fill, 44));
+
+        LinearLayout form = ui.plate(Plates.PAPER, true);
+        form.setPadding(ui.px(44), ui.px(40), ui.px(48), ui.px(40));
+        form.addView(ui.text("Sunucu adresi", 24, true));
+        TextView hint = ui.text("Lobby TV sunucusunun çalıştığı bilgisayarın adresi. Örneğin 192.168.1.20:8080 ya da tv.isletmeniz.com", 16, false);
+        hint.setTextColor(Plates.MUTED);
+        form.addView(hint, ui.gap(wrap, 8, 0));
         EditText in = new EditText(this);
+        ui.style(in, 24, true);
+        in.setLetterSpacing(0);
         in.setSingleLine(true);
         in.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        in.setText(url().isEmpty() ? "http://" : url());
+        in.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        in.setHint("192.168.1.20:8080");
+        in.setHintTextColor(0xFFA39D8C);
+        in.setPadding(ui.px(16), ui.px(14), ui.px(16), ui.px(14));
+        in.setBackground(ui.shape(Color.WHITE, Plates.INK, 2));
+        in.setOnFocusChangeListener((v, on) -> v.setBackground(ui.shape(Color.WHITE, Plates.INK, on ? 4 : 2)));
+        in.setText(url());
         in.setSelection(in.getText().length());
-        box.addView(hint);
-        box.addView(in);
+        form.addView(in, ui.gap(fill, 20, 0));
+        Runnable save = () -> {
+            String u = in.getText().toString().trim();
+            if (u.isEmpty() || u.equals("http://") || u.equals("https://")) { in.requestFocus(); return; }
+            if (!u.startsWith("http://") && !u.startsWith("https://")) u = "http://" + u;
+            if (!u.endsWith("/") && !u.contains("?")) u = u + "/";
+            prefs.edit().putString(KEY_URL, u).apply();
+            dialog.dismiss();
+            createWebView();
+            load();
+        };
+        in.setOnEditorActionListener((v, id, e) -> {
+            if (id != EditorInfo.IME_ACTION_DONE) return false;
+            save.run();
+            return true;
+        });
+        form.addView(ui.button("Bağlan", true, save), ui.gap(wrap, 16, 0));
+        form.addView(ui.spring());
 
-        AlertDialog.Builder bld = new AlertDialog.Builder(this)
-                .setTitle("Lobby TV ayarları")
-                .setView(box)
-                .setCancelable(!url().isEmpty())
-                .setPositiveButton("Kaydet", (d, w) -> {
-                    String u = in.getText().toString().trim();
-                    if (!u.startsWith("http://") && !u.startsWith("https://")) u = "http://" + u;
-                    if (!u.endsWith("/") && !u.contains("?")) u = u + "/";
-                    prefs.edit().putString(KEY_URL, u).apply();
-                    createWebView();
-                    load();
-                })
-                .setNeutralButton("Android ayarları", (d, w) -> {
-                    try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) { }
-                });
-        if (Build.VERSION.SDK_INT >= 23) {
-            bld.setNegativeButton("Açılış izni", (d, w) -> {
-                try {
-                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
-                } catch (Exception e) {
-                    try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) { }
-                }
-            });
-        }
-        dialog = bld.create();
+        TextView auto = ui.text("TV açılınca kendiliğinden başlasın mı? Açılan sayfada Lobby TV'ye izin verin.", 16, false);
+        auto.setTextColor(Plates.MUTED);
+        form.addView(auto);
+        LinearLayout row = ui.plate(0, false);
+        row.addView(ui.button("Açılış izni", false, this::openBootPermission));
+        row.addView(ui.button("Android ayarları", false, () -> open(new Intent(Settings.ACTION_SETTINGS))), ui.gap(wrap, 0, 12));
+        form.addView(row, ui.gap(fill, 12, 0));
+        all.addView(form, ui.size(0, fill, 56));
+
+        dialog = new Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(all, new ViewGroup.LayoutParams(fill, fill));
+        dialog.setCancelable(!url().isEmpty());
         dialog.show();
         in.requestFocus();
+    }
+
+    private boolean open(Intent i) {
+        try { startActivity(i); return true; } catch (Exception e) { return false; }
+    }
+
+    private void openBootPermission() {
+        Uri me = Uri.parse("package:" + getPackageName());
+        if (!open(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, me))) open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me));
+    }
+
+    /** Tuşu sayfadaki menüye verir. Sayfa eski sürümse (tvKey yoksa) yedek komut çalışır. */
+    private void key(String name, String old) {
+        if (web != null) web.evaluateJavascript("typeof tvKey==='function'?tvKey('" + name + "'):(" + old + ")", null);
     }
 
     private static boolean isMusicKey(int k) {
@@ -289,20 +351,22 @@ public class MainActivity extends Activity {
             return true;
         }
         if (k == KeyEvent.KEYCODE_BACK) {
+            key("back", "0");
             long now = SystemClock.elapsedRealtime();
             if (now - backFirst > 3000) { backFirst = now; backCount = 0; }
             if (++backCount >= 5) { backCount = 0; showSetup(); }
             return true;
         }
-        // yukarı / aşağı: ekran dili (Türkçe / İngilizce)
-        if (k == KeyEvent.KEYCODE_DPAD_UP || k == KeyEvent.KEYCODE_DPAD_DOWN) { web.evaluateJavascript("typeof flipLang==='function'&&flipLang()", null); return true; }
-        if (k == KeyEvent.KEYCODE_DPAD_RIGHT) { web.evaluateJavascript("typeof go==='function'&&go(i+1)", null); return true; }
-        if (k == KeyEvent.KEYCODE_DPAD_LEFT) { web.evaluateJavascript("typeof go==='function'&&go(i-1)", null); return true; }
+        // yukarı / aşağı: tema ve dil menüsü. sol / sağ: menüde seçim, menü kapalıyken slayt
+        if (k == KeyEvent.KEYCODE_DPAD_UP) { key("up", "typeof flipLang==='function'&&flipLang()"); return true; }
+        if (k == KeyEvent.KEYCODE_DPAD_DOWN) { key("down", "typeof flipLang==='function'&&flipLang()"); return true; }
+        if (k == KeyEvent.KEYCODE_DPAD_RIGHT) { key("right", "typeof go==='function'&&go(i+1)"); return true; }
+        if (k == KeyEvent.KEYCODE_DPAD_LEFT) { key("left", "typeof go==='function'&&go(i-1)"); return true; }
         if (isMusicKey(k)) {
             tap();
             if (k == KeyEvent.KEYCODE_MEDIA_NEXT) music("next");
             else if (k == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) music("toggle");
-            else music("kick");
+            else { key("ok", "0"); music("kick"); }
             return true;
         }
         return super.dispatchKeyEvent(e);

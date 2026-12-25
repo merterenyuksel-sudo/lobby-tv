@@ -42,6 +42,13 @@ for (const d of [DATA, HISTORY, MEDIA]) fs.mkdirSync(d, { recursive: true });
 // İlk açılış: örnek içerikle başla
 const SEED = path.join(ROOT, 'content.default.json');
 if (!fs.existsSync(CONTENT) && fs.existsSync(SEED)) fs.copyFileSync(SEED, CONTENT);
+// 1.x sürümünün örnek görselleri 2.0'da yok: onları hâlâ kullanan içerik yeni örneklere geçer
+const DEMO_NEW = { 'arka-plan': 'oturma', foto1: 'yaglar', foto2: 'salon', foto3: 'bitki', foto4: 'gerbera' };
+try {
+  const raw = fs.readFileSync(CONTENT, 'utf8');
+  const next = raw.replace(/"demo\/(arka-plan|foto[1-4])\.jpg"/g, (_, k) => `"demo/${DEMO_NEW[k]}.jpg"`);
+  if (next !== raw) fs.writeFileSync(CONTENT, next);
+} catch (e) { /* içerik yoksa sunucu boş açılır */ }
 
 // Admin şifresi: ADMIN_PASS ortam değişkeni, yoksa data/.admin-pass (ilk açılışta üretilir)
 const USER = process.env.ADMIN_USER || 'admin';
@@ -148,7 +155,11 @@ function denied(req, res) {
 // Dosyayı akıtır. Başlıklar dosya açıldıktan sonra yazılır, açılamayan dosya sunucuyu düşürmez.
 function sendFile(res, file, range, code, head, onFail) {
   const rs = fs.createReadStream(file, range);
-  rs.once('open', () => { res.writeHead(code, head); pipeline(rs, res, () => {}); });
+  rs.once('open', () => {
+    if (res.destroyed) return rs.destroy(); // istemci dosya açılırken koptuysa pipeline hata fırlatır ve sunucu düşer
+    res.writeHead(code, head);
+    pipeline(rs, res, () => {});
+  });
   rs.once('error', e => {
     if (res.headersSent) return res.destroy();
     if (onFail) return onFail(e);
@@ -273,7 +284,7 @@ function cleanBeat(b) {
   const m = isObj(b.music) ? b.music : null;
   return {
     id: b.id, ver: str(b.ver, 12), version: num(b.version), at: num(b.at), of: num(b.of), type: str(b.type, 16), title: str(b.title, 60),
-    w: num(b.w), h: num(b.h), ua: str(b.ua, 120), wx: bool(b.wx),
+    w: num(b.w), h: num(b.h), ua: str(b.ua, 120), wx: bool(b.wx), look: str(b.look, 12),
     music: m ? { on: bool(m.on), track: str(m.track, 80), kind: str(m.kind, 8), playing: bool(m.playing), blocked: bool(m.blocked), err: str(m.err, 40) } : undefined,
     seen: Date.now(),
   };

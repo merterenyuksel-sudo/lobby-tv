@@ -6,28 +6,37 @@
    "city": "İstanbul",
    "logo": "img/logo-ornek.png",
    "logo2": "",
-   "bg": "demo/arka-plan.jpg",
+   "bg": "demo/oturma.jpg",
    "lat": 41.0138,
    "lon": 28.9497,
    "tz": "Europe/Istanbul"
   },
-  "theme": {
-   "accent": "#2A8C82",
-   "mid": "#254732",
-   "deep": "#0E241D",
-   "muted": "#A0B4AA"
-  },
+  "look": "renk",
+  "lookAt": 0,
+  "palette": {},
+  "color": "",
   "ticker": [
    {
     "label": "Hava",
-    "text": "{hava}"
+    "text": "{hava}",
+    "en": {
+     "label": "Weather"
+    }
    },
    {
-    "label": "Örnek Klinik",
-    "text": "Randevu için resepsiyona danışabilirsiniz",
+    "label": "Randevu",
+    "text": "Kontrol randevunuzu çıkmadan resepsiyondan alabilirsiniz.",
     "en": {
-     "label": "Sample Clinic",
-     "text": "Please ask at reception to book an appointment"
+     "label": "Appointments",
+     "text": "You can book your follow-up at reception before you leave."
+    }
+   },
+   {
+    "label": "Kablosuz internet",
+    "text": "Ağ adı ve şifre resepsiyondaki kartta yazıyor.",
+    "en": {
+     "label": "Wi-Fi",
+     "text": "The network name and password are on the card at reception."
     }
    }
   ],
@@ -73,11 +82,33 @@
    "items": [
     {
      "f": "demo/vaka1.jpg",
-     "lay": "h"
+     "lay": "h",
+     "m": "Leke bakımı",
+     "v": "8 hafta sonra",
+     "en": {
+      "m": "Blemish care",
+      "v": "After 8 weeks"
+     }
     },
     {
      "f": "demo/vaka2.jpg",
-     "lay": "h"
+     "lay": "h",
+     "m": "Akne bakımı",
+     "v": "12 hafta sonra",
+     "en": {
+      "m": "Acne care",
+      "v": "After 12 weeks"
+     }
+    },
+    {
+     "f": "demo/vaka3.jpg",
+     "lay": "h",
+     "m": "Kızarıklık bakımı",
+     "v": "6 hafta sonra",
+     "en": {
+      "m": "Redness care",
+      "v": "After 6 weeks"
+     }
     }
    ]
   },
@@ -85,16 +116,19 @@
    "label": "Galeri",
    "items": [
     {
-     "f": "demo/foto1.jpg"
+     "f": "demo/oturma.jpg"
     },
     {
-     "f": "demo/foto2.jpg"
+     "f": "demo/salon.jpg"
     },
     {
-     "f": "demo/foto3.jpg"
+     "f": "demo/bitki.jpg"
     },
     {
-     "f": "demo/foto4.jpg"
+     "f": "demo/havlu.jpg"
+    },
+    {
+     "f": "demo/gerbera.jpg"
     }
    ]
   }
@@ -103,20 +137,22 @@
   {
    "type": "cover",
    "sec": 10,
-   "kicker": "Hoş geldiniz",
-   "t1": "Örnek",
-   "t2": "Klinik",
-   "body": "Bu yazıları ve fotoğrafları panelden değiştirin.",
+   "t1": "Hoş geldiniz",
+   "body": "Sıranız gelince sizi adınızla çağıracağız.",
+   "img": "demo/oturma.jpg",
+   "en": {
+    "t1": "Welcome",
+    "body": "We will call you by name when it is your turn."
+   },
    "on": true
   },
   {
    "type": "procedure",
    "sec": 12,
-   "kicker": "Tedavilerimiz",
-   "t1": "Tedavi",
-   "t2": "başlığı",
-   "body": "Kısa açıklama buraya gelir.",
-   "img": "demo/foto1.jpg",
+   "kicker": "Bakımlarımız",
+   "t1": "Cilt bakımı",
+   "body": "Cildinizi önce ölçüyoruz, sonra yalnızca ihtiyacı olan bakımı uyguluyoruz.",
+   "img": "demo/yaglar.jpg",
    "facts": [
     {
      "v": "30 dk",
@@ -127,22 +163,103 @@
      "l": "İyileşme"
     }
    ],
+   "en": {
+    "kicker": "Treatments",
+    "t1": "Skin care",
+    "body": "We measure your skin first, then apply only the care it needs.",
+    "facts": [
+     {
+      "v": "30 min",
+      "l": "Duration"
+     },
+     {
+      "v": "1 day",
+      "l": "Recovery"
+     }
+    ]
+   },
    "on": true
   },
   {
    "type": "case",
    "sec": 12,
    "pool": "vakalar",
-   "t1": "Önce",
-   "t2": "sonra",
-   "note": "Hasta onayıyla paylaşılmıştır.",
+   "t1": "Önce ve sonra",
+   "note": "Çizimler örnektir. Kendi vakalarınızı panelden ekleyin.",
+   "en": {
+    "t1": "Before and after",
+    "note": "Illustrations are samples. Add your own cases in the panel."
+   },
    "on": true
   },
   {
    "type": "news",
    "sec": 14,
-   "kicker": "Kısa kısa",
    "t1": "Gündem",
+   "en": {
+    "t1": "News"
+   },
+   "on": true
+  },
+  {
+   "type": "treatment",
+   "sec": 12,
+   "items": [
+    {
+     "kicker": "Bakımlarımız",
+     "t1": "Taş masajı",
+     "body": "Isıtılmış taşlarla yapılan, omuz ve sırt odaklı bir seans.",
+     "img": "demo/havlu.jpg",
+     "facts": [
+      {
+       "v": "45 dk",
+       "l": "Süre"
+      }
+     ],
+     "en": {
+      "kicker": "Treatments",
+      "t1": "Stone massage",
+      "body": "A session with heated stones, focused on the shoulders and back.",
+      "facts": [
+       {
+        "v": "45 min",
+        "l": "Duration"
+       }
+      ]
+     }
+    },
+    {
+     "kicker": "Bakımlarımız",
+     "t1": "El bakımı",
+     "body": "Kurumuş eller için doğal sabun ve yağlarla yapılan nem bakımı.",
+     "img": "demo/sabun.jpg",
+     "facts": [
+      {
+       "v": "20 dk",
+       "l": "Süre"
+      },
+      {
+       "v": "Hemen",
+       "l": "Günlük hayata dönüş"
+      }
+     ],
+     "en": {
+      "kicker": "Treatments",
+      "t1": "Hand care",
+      "body": "Moisture care for dry hands with natural soap and oils.",
+      "facts": [
+       {
+        "v": "20 min",
+        "l": "Duration"
+       },
+       {
+        "v": "Same day",
+        "l": "Back to daily life"
+       }
+      ]
+     }
+    }
+   ],
    "on": true
   },
   {
@@ -154,9 +271,41 @@
    "type": "gallery",
    "sec": 12,
    "pool": "gallery",
-   "kicker": "Kliniğimizden",
-   "t1": "Galeri",
+   "t1": "Kliniğimizden",
+   "body": "Bekleme salonumuz ve bahçemiz hafta içi 09.00 ile 18.00 arasında açık.",
+   "en": {
+    "t1": "Around the clinic",
+    "body": "Our waiting room and garden are open on weekdays from 9 am to 6 pm."
+   },
    "on": true
+  },
+  {
+   "type": "doctor",
+   "sec": 10,
+   "t1": "Ekibimizle tanışın",
+   "body": "Sorularınızı randevunuzdan önce de yazabilirsiniz.",
+   "img": "demo/ekip.jpg",
+   "cta": "Bizi takip edin",
+   "handles": [
+    "@ornekklinik"
+   ],
+   "en": {
+    "t1": "Meet our team",
+    "body": "You can write to us with your questions before your appointment.",
+    "cta": "Follow us"
+   },
+   "on": true
+  },
+  {
+   "type": "announce",
+   "sec": 10,
+   "t1": "Bayramda kapalıyız",
+   "body": "Klinik tatil süresince kapalı. Acil sorularınız için telefonumuz açık kalacak.",
+   "en": {
+    "t1": "Closed for the holiday",
+    "body": "The clinic is closed during the holiday. Our phone line stays open for urgent questions."
+   },
+   "on": false
   }
  ]
 }

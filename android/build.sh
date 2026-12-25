@@ -15,7 +15,7 @@ rm -rf "$OUT/tmp"; mkdir -p "$OUT/tmp/res" "$OUT/tmp/classes" "$OUT/tmp/gen"
 
 # 1) kaynaklar
 "$BT/aapt2" compile --dir app/src/main/res -o "$OUT/tmp/res/res.zip"
-"$BT/aapt2" link -o "$OUT/tmp/unsigned.apk" -I "$JAR" \
+"$BT/aapt2" link -o "$OUT/tmp/unsigned.apk" -I "$JAR" -A app/src/main/assets \
   --manifest app/src/main/AndroidManifest.xml --java "$OUT/tmp/gen" \
   --min-sdk-version 24 --target-sdk-version 34 "$OUT/tmp/res/res.zip"
 

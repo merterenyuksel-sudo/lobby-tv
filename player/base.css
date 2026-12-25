@@ -1,0 +1,62 @@
+/* Ortak zemin: yazı tipleri, sahne, fotoğraf hücreleri, ekran menüsü. Görünüm themes/ altında. */
+@font-face{font-family:Familjen;font-weight:400 700;font-display:block;src:url(fonts/familjen-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Familjen;font-weight:400 700;font-display:block;src:url(fonts/familjen.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Instrument;font-weight:400 700;font-stretch:75% 100%;font-display:block;src:url(fonts/instrument-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Instrument;font-weight:400 700;font-stretch:75% 100%;font-display:block;src:url(fonts/instrument.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Schibsted;font-weight:400 900;font-display:block;src:url(fonts/schibsted-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Schibsted;font-weight:400 900;font-display:block;src:url(fonts/schibsted.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;cursor:none;-webkit-font-smoothing:antialiased}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center;overflow:hidden;font-family:Instrument,'Helvetica Neue',Arial,sans-serif}
+#ground,#slides,#chrome,.slide{position:absolute;inset:0;overflow:hidden}
+#chrome{pointer-events:none}
+.abs{position:absolute}
+img,video{display:block}
+i{font-style:normal}
+[data-clock],[data-temp],.tn{font-variant-numeric:tabular-nums}
+.cov{width:100%;height:100%;object-fit:cover}
+.con{width:100%;height:100%;object-fit:contain}
+[data-fit]{overflow:hidden}
+h1,h2{text-wrap:balance;font-weight:inherit}
+p{text-wrap:pretty}
+
+/* ölçerken kaydırma taşma sayılmasın; önizlemede hareket yok */
+.measure .in{transform:none!important;transition:none!important}
+html.still *{transition:none!important;animation:none!important}
+
+/* kırpılmayan fotoğraf sırası (boyutları motor verir) */
+.row{display:flex;align-items:center;justify-content:center}
+.cell{flex:none;display:flex;flex-direction:column}
+.cell.v{flex-direction:row}
+.ph{position:relative;flex:none;overflow:hidden}
+.ph>img,.ph>video{width:100%;height:100%;object-fit:contain}
+.labs{flex:none;display:flex;font-size:40px;line-height:1}
+.labs span{flex:1;display:flex;align-items:flex-end;opacity:.62}
+.labs span.a{opacity:1}
+.labs.v{flex-direction:column}
+.labs.v span{writing-mode:vertical-rl;transform:rotate(180deg);align-items:flex-end;justify-content:flex-end}
+.cap{flex:none;display:flex;align-items:flex-end;font-size:36px;line-height:1.1;white-space:nowrap}
+.logos{position:absolute;left:0;right:0;bottom:0;height:18%;max-height:124px;min-height:40px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 4% 14px;background:linear-gradient(0deg,rgba(0,0,0,.55),rgba(0,0,0,0))}
+.logos .logo{height:58%;max-width:46%;object-fit:contain;color:#fff}
+.logos .boxed{padding:4px 8px}
+.logo{display:block;height:var(--lh,64px);width:auto;flex:none}
+i.logo{background:currentColor;-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
+.logo.boxed{padding:10px 16px;border-radius:8px}
+.logo.boxed.dk{background:#15130e}.logo.boxed.lt{background:#fff}
+.qr{background:#fff;padding:18px;flex:none}
+.qr:empty{visibility:hidden}
+.qr img,.qr canvas{width:100%!important;height:100%!important}
+.tki{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity .6s}
+.tki.on{opacity:1}
+
+/* ekran menüsü */
+#menu{position:absolute;left:50%;bottom:72px;z-index:50;width:1180px;margin-left:-590px;padding:34px 40px 30px;border-radius:28px;background:#1c1e1b;box-shadow:0 0 0 2px rgba(255,255,255,.14);color:#fff;font:500 40px/1 Instrument,Arial,sans-serif;opacity:0;transform:translateY(40px);transition:opacity .25s,transform .25s;pointer-events:none}
+#menu.on{opacity:1;transform:none}
+#menu .mr{display:flex;align-items:center;gap:26px;padding:14px;border-radius:18px;opacity:.55}
+#menu .mr.f{opacity:1;background:#343731}
+#menu .mr b{width:190px;font-weight:500;opacity:.7}
+#menu .mr div{display:flex;gap:10px}
+#menu .mr span{padding:18px 28px;border-radius:12px;white-space:nowrap}
+#menu .mr span.on{background:#fff;color:#111210}
+#menu p{margin:22px 14px 0;font-size:30px;opacity:.6}
