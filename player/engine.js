@@ -1,6 +1,7 @@
 /* ===== Lobby TV motoru =====
    İçeriği alır (/api/content, /api/news, /api/live), sırayı yürütür, her slayt için bir "görünüm modeli" hazırlar.
    Çizim temalarda: player/themes/<ad>/theme.js. Tema, modeli alıp HTML döndürür; veri ve akışla ilgilenmez.
+   İsteğe bağlı tema işlevleri: prep(v) çizimden önce dosya ekler, pool(liste) galeri fotoğraflarını seçer, place(v), run(s,v,canlı).
    Kurallar: önce/sonra fotoğrafı kırpılmaz, etiketi fotoğrafın dışında durur, sığmayan yazı küçülür, taşmaz.
    Android uygulamasının kullandığı adlar değişmez: go, i, flipLang, tvKey, MUSIC, .slide.on */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -8,7 +9,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const Q=new URLSearchParams(location.search);
 const PREVIEW=Q.has('preview'),THUMB=Q.has('thumb');
 const STILL=PREVIEW||Q.has('still');if(STILL)document.documentElement.classList.add('still');
-const PLAYER_VER='6';
+const PLAYER_VER='7';
 let PLAY=false,PICK=null,WHY='',RENDER_AT=0;
 const post=m=>{if(PREVIEW)parent.postMessage(m,location.origin)};
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){if(PREVIEW)return;try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -174,7 +175,7 @@ const cleanFacts=f=>(Array.isArray(f)?f:[]).filter(x=>x&&(x.v||x.l)).slice(0,3);
 const ago=at=>{const m=Math.round((Date.now()-at)/60e3);return T('ago')(m,Math.round(m/60))};
 function model(raw){
   const o=LOC(raw),v={type:o.type==='timeline'?'strip':o.type,kicker:o.kicker||'',title:[o.t1,o.t2].filter(Boolean).join(' '),body:o.body||'',facts:cleanFacts(o.facts),rev:!!o.rev,clear:!!o.clear,
-    sec:Math.max(4,+o.sec||10),n:raw._at,media:[],opt:[]};
+    sec:Math.max(4,+o.sec||10),n:raw._at,media:[],opt:[],o};
   const add=src=>{const m=media(src);if(m)v.media.push(m);return m};
   const bg=o.bg??BRAND.bg;
   if(v.type==='cover')v.img=add(o.img||bg);
@@ -195,10 +196,10 @@ function model(raw){
     const all=o.items||[],items=all.filter(x=>x.t1||x.t2);if(!items.length){WHY='no-items';return null}
     if(!TD[raw._at])TD[raw._at]=deck(items.map((x,k)=>({...x,_k:k})),Math.max(0,Math.min(2,items.length-2)));
     const r=PICK!=null?all[PICK]:null,t=LOC(r&&(r.t1||r.t2)?r:TD[raw._at]());
-    Object.assign(v,{kicker:t.kicker||'',title:[t.t1,t.t2].filter(Boolean).join(' '),body:t.body||'',facts:cleanFacts(t.facts),img:add(t.img)});if(!t.img)v.bg=add(t.bg||bg)}
+    Object.assign(v,{kicker:t.kicker||'',title:[t.t1,t.t2].filter(Boolean).join(' '),body:t.body||'',facts:cleanFacts(t.facts),img:add(t.img),o:{...o,...t,bg:t.bg||o.bg}});if(!t.img)v.bg=add(t.bg||bg)}
   if(v.type==='case'){
     const it=LOC(pickDeck(o.pool)());if(!it){WHY='pool-empty';return null}
-    v.kicker=v.kicker||(v.title?'':T('ba'));v.note=o.note||T('consent');v.tags=[it.m,it.v].filter(Boolean);
+    v.it=it;v.kicker=v.kicker||(v.title?'':T('ba'));v.note=o.note||T('consent');v.tags=[it.m,it.v].filter(Boolean);
     v.cells=it.b?[{m:add(it.b),lab:'b',logos:true},{m:add(it.f),lab:'a',logos:true}]:[{m:add(it.f),lab:it.lay==='v'?'v':'h',logos:true}]}
   if(v.type==='casewall'){
     const d=pickDeck(o.pool),out=[];for(let k=0;k<(+o.n||3);k++){const it=d(x=>!x.b&&!out.includes(x));if(!it)break;out.push(it)}
@@ -217,7 +218,8 @@ function settle(v){
   if(v.cells)v.cells=v.cells.filter(c=>c.m.ar);
   if(v.news)v.news.forEach(x=>{if(x.img&&!(x.img.ar=AR[x.img.src]))x.img=null});
   /* galeri: ekranı dolduracak kadar foto (oran toplamı 2,2'ye ulaşınca dur) */
-  if(v.pool){let s=0;v.pool=v.pool.filter(m=>{if(!m.ar||s>=2.15)return false;s+=m.ar;return true})}
+  if(v.pool&&THEME.pool)v.pool=THEME.pool(v.pool.filter(m=>m.ar));
+  else if(v.pool){let s=0;v.pool=v.pool.filter(m=>{if(!m.ar||s>=2.15)return false;s+=m.ar;return true})}
   return !(v.cells&&!v.cells.length)&&!(v.pool&&!v.pool.length)&&!(v.type==='video'&&!v.video.ar)&&!(v.type==='photo'&&!v.img)}
 
 /* ---------- alt yazı: tek tek, yumuşak geçişle ---------- */
@@ -237,6 +239,7 @@ function drawTicker(){
   const x=tkNow,el=document.createElement('div');el.className='tki';el.innerHTML=`${x.b?`<b>${esc(x.b)}</b>`:''}<span>${esc(x.t)}</span>${x.s?`<small>${esc(x.s)}</small>`:''}`;host.appendChild(el);
   const over=()=>el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1,sp=el.querySelector('span');
   let fs=parseFloat(getComputedStyle(el).fontSize);while(over()&&fs>27){fs-=1;el.style.fontSize=fs+'px'}
+  if(over())el.classList.add('two');
   if(over()){const w=String(x.t).split(/\s+/);while(w.length>1&&over()){w.pop();sp.textContent=w.join(' ').replace(/[\s,;:.·-]+$/,'')+'…'}}
   if(STILL&&!PLAY)el.classList.add('on');else requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));
   [...host.children].forEach(p=>{if(p===el)return;p.classList.remove('on');if(STILL&&!PLAY)p.remove();else setTimeout(()=>p.remove(),700)})}
@@ -250,7 +253,7 @@ function leave(s){
   if(live())setTimeout(()=>s.remove(),1300);else s.remove()}
 async function show(k,guard=0){
   if(!slides.length)return;clearTimeout(t);const my=++turn,nk=(k+slides.length)%slides.length,raw=slides[nk];
-  let v=null;WHY='';try{v=model(raw)}catch(e){console.warn(e);WHY='error'}
+  let v=null;WHY='';try{v=model(raw);if(v)THEME.prep?.(v)}catch(e){console.warn(e);WHY='error'}
   if(v){await within(Promise.all([document.fonts?.ready,...v.media.map(m=>measure(m.src)),within(Promise.all((v.opt||[]).map(m=>measure(m.src))),2500)]),6000);if(my!==turn)return;if(!settle(v))v=null}
   if(!v){
     if(PREVIEW&&!PLAY){leave(cur);cur=null;i=nk;$('#slides').innerHTML='<section class="slide on"></section>';THEME.place?.(null);post({type:'rendered',at:RENDER_AT,ok:false,reason:WHY||'error',fit:[],missing:[],ticker:TK.slice(0,40)});return}

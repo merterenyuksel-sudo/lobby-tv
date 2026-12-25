@@ -1315,9 +1315,11 @@ const LOOKS=[
   {id:'renk',name:'Renk alanları',desc:'Büyük düz renk blokları, dev yazı. Fotoğraf az ya da zayıfsa en iyi seçim.',sets:[['mercan','Mercan',['#ff6a3d','#ffd64f','#a8d3f5']],['deniz','Deniz',['#2b62f0','#b9f0d3','#ffc7a8']],['adacayi','Adaçayı',['#1f6b52','#f2c14e','#c4dcc6']],['kiraz','Kiraz',['#d92c55','#ffb8c6','#ffe08a']]]},
   {id:'kare',name:'Tam kare',desc:'Fotoğraf ekranı kaplar, yazı üstünde sakin durur. İyi mekân fotoğrafı ister.',sets:[['kahve','Kahve',['#17130f','#3d3029','#f0c08c']],['gece','Gece',['#0e1420','#25324d','#a9c1ff']],['orman','Orman',['#0c1713','#1f3d32','#b5e3c4']],['bordo','Bordo',['#1f0c13','#4b1d2d','#ffb7ab']]]},
   {id:'galeri',name:'Açık galeri',desc:'Beyaz zemin, siyah büyük yazı, dergi düzeni. Aydınlık salonda en rahat okunan.',sets:[['zumrut','Zümrüt',['#ffffff','#0f4a3a','#cfe0ea']],['kobalt','Kobalt',['#ffffff','#1f3fbf','#dfe5f7']],['visne','Vişne',['#ffffff','#8f1d3c','#f5dde0']],['hardal','Hardal',['#ffffff','#e9b826','#f3ecd6']]]}];
+/* kuruluma özel ek temalar (aynı biçimde): window.EK_LOOKS */
+if(Array.isArray(window.EK_LOOKS))LOOKS.push(...window.EK_LOOKS);
 const lookName=id=>(LOOKS.find(x=>x.id===id)||LOOKS[0]).name;
 const lookId=()=>LOOKS.some(x=>x.id===state.draft.settings.look)?state.draft.settings.look:'renk';
-/* küçük önizlemeler: aynı slayt üç temada yan yana */
+/* küçük önizlemeler: aynı slayt bütün temalarda yan yana */
 function drawThumb(f){const s=curSlide()||state.draft.slides[0];if(s)try{f.contentWindow?.postMessage({type:'render',content:{...state.draft,slides:[s]},at:0,lang:'tr'},location.origin)}catch(e){}}
 addEventListener('message',e=>{if(e.origin!==location.origin||e.data?.type!=='ready')return;const f=$$('.look iframe').find(x=>x.contentWindow===e.source);if(f)drawThumb(f)});
 const drawThumbs=debounce(()=>$$('.look iframe').forEach(drawThumb),200);
@@ -1337,7 +1339,7 @@ function renderGorunum(){
     colors.replaceChildren(el('h3',{text:`Renkler: ${L.name}`}),
       el('div',{class:'sets'},L.sets.map(([k,n,c])=>el('button',{type:'button',class:'set'+(!own&&k===cur?' on':''),'data-set':k,on:{click:()=>{edit(()=>{const s=S();if(!s.palette||typeof s.palette!=='object')s.palette={};s.palette[id]=k;delete s.color});paint();drawThumbs()}}},
         el('span',{class:'sw3'},c.map(x=>el('i',{style:'background:'+x}))),el('span',{text:n}))),mine),
-      el('p',{class:'hint',style:'margin-top:12px',text:'Kendi renginizi seçerseniz üç temada da geçerli olur. Yazı rengi zemine göre okunacak şekilde kendiliğinden ayarlanır.'}));
+      el('p',{class:'hint',style:'margin-top:12px',text:'Kendi renginizi seçerseniz bütün temalarda geçerli olur. Yazı rengi zemine göre okunacak şekilde kendiliğinden ayarlanır.'}));
   };
   $('#route').replaceChildren(el('div',{class:'page wide'},
     el('div',{class:'section-head'},el('h2',{class:'section-title',text:'Görünüm'}),el('div',{class:'sp',id:'lookStep'})),

@@ -53,8 +53,8 @@ i.logo{background:currentColor;-webkit-mask-size:contain;mask-size:contain;-webk
 .tki.on{opacity:1}
 
 /* ekran menüsü */
-#menu{position:absolute;left:50%;bottom:72px;z-index:50;width:1180px;margin-left:-590px;padding:34px 40px 30px;border-radius:28px;background:#1c1e1b;box-shadow:0 0 0 2px rgba(255,255,255,.14);color:#fff;font:500 40px/1 Instrument,Arial,sans-serif;opacity:0;transform:translateY(40px);transition:opacity .25s,transform .25s;pointer-events:none}
-#menu.on{opacity:1;transform:none}
+#menu{position:absolute;left:50%;bottom:72px;z-index:50;min-width:1180px;width:max-content;max-width:1860px;padding:34px 40px 30px;border-radius:28px;background:#1c1e1b;box-shadow:0 0 0 2px rgba(255,255,255,.14);color:#fff;font:500 40px/1 Instrument,Arial,sans-serif;opacity:0;transform:translate(-50%,40px);transition:opacity .25s,transform .25s;pointer-events:none}
+#menu.on{opacity:1;transform:translate(-50%,0)}
 #menu .mr{display:flex;align-items:center;gap:26px;padding:14px;border-radius:18px;opacity:.55}
 #menu .mr.f{opacity:1;background:#343731}
 #menu .mr b{width:190px;font-weight:500;opacity:.7}

@@ -13,7 +13,7 @@ ctx.window = ctx;
 vm.createContext(ctx);
 IDS.forEach(id => vm.runInContext(read(`player/themes/${id}/theme.js`), ctx));
 
-const src = read('admin/app.js').match(/const LOOKS=(\[[\s\S]*?\]);\nconst lookName/)[1];
+const src = read('admin/app.js').match(/const LOOKS=(\[[\s\S]*?\]);\n/)[1];
 const panel = vm.runInNewContext('(' + src + ')');
 
 const lum = hex => {
