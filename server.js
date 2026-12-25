@@ -280,6 +280,14 @@ function saveNames() {
   fs.writeFileSync(tmp, JSON.stringify(Object.fromEntries(names), null, 1));
   fs.renameSync(tmp, SCREENS);
 }
+// Güncellemeden sonra eski sayfada kalan ekran (ör. uykudan uyanan TV) bir kez yenilenir
+const PLAYER_VER = (() => { try { return /PLAYER_VER='(\d+)'/.exec(fs.readFileSync(path.join(PLAYER, 'engine.js'), 'utf8'))?.[1]; } catch { return null; } })();
+const nudged = new Set();
+function nudgeOld(b) {
+  if (!PLAYER_VER || typeof b.ver !== 'string' || b.ver === PLAYER_VER || nudged.has(b.id) || nudged.size > 200) return;
+  nudged.add(b.id);
+  setTimeout(() => broadcast('reload', { id: b.id }), 1500);
+}
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : undefined);
 const num = v => (Number.isFinite(v) ? v : undefined);
 const bool = v => (typeof v === 'boolean' ? v : undefined);
@@ -416,6 +424,7 @@ const server = http.createServer(async (req, res) => {
       if (!b) return json(res, 400, { error: 'Geçersiz JSON' });
       if (!isObj(b.v) || typeof b.v.id !== 'string' || !b.v.id || b.v.id.length > 40) return json(res, 400, { error: 'id gerekli' });
       storeBeat(b.v);
+      nudgeOld(b.v);
       res.writeHead(204);
       return res.end();
     }

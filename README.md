@@ -148,6 +148,10 @@ node --test
 
 Her tema `player/themes/<ad>/` içinde iki dosyadır: `theme.js` (yerleşim, renk takımları, geçiş) ve `theme.css`. Akış, veri, dil ve kumanda `player/engine.js` içindedir, tema bunlarla uğraşmaz. Yeni temayı `player/index.html` dosyasına ve panelde `admin/app.js` içindeki `LOOKS` listesine ekle. `node --test` iki listenin uyuştuğunu ve renklerin okunduğunu denetler.
 
+### Kuruluma özel ekler
+
+`server.js` yanında `yerel.js` adlı bir dosya varsa sunucu onu yükler. Ortak kodu değiştirmeden ek fotoğraf klasörü (`folders`), ek haber kaynağı (`news`) ve adres (`start`) eklenir. `/api/cams` adresini veren bir ek, "Canlı kamera" slaytını açar. Docker kullanıyorsan dosyayı `Dockerfile` içindeki ilk `COPY` satırına da ekle.
+
 Paneldeki arayüz şu an Türkçedir. Çeviri katkılarına açığız.
 
 ## Lisans
