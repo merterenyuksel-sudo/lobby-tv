@@ -26,7 +26,7 @@ LOOKS.galeri=(()=>{
       if(v.img)return pair(v,list(v.facts),cols(v.facts));
       bar=FULL;return at(88,76,1744,H-BAR-76-34,kick(v)+h1(v)+body(v)+cols(v.facts),'tx huge')},
     doctor(v){
-      const c=`<div class="hn">${v.qr?`<div class="qr" data-qr="${esc(v.qr)}"></div>`:''}<div class="hl" data-fit="col">${v.cta?`<p>${esc(v.cta)}</p>`:''}${v.handles.map(h=>`<b>${esc(h.t)}</b>`).join('')}</div></div>`;
+      const c=`<div class="hn">${v.qr?`<div class="qr" data-qr="${esc(v.qr)}"></div>`:''}<div class="hl" data-fit="col">${v.cta?`<p>${esc(v.cta)}</p>`:''}${handlesHTML(v)}</div></div>`;
       if(v.img)return pair(v,v.qr||v.handles.length?c:'','');bar=FULL;return at(88,76,1744,H-BAR-76-34,kick(v)+h1(v)+body(v)+c,'tx huge')},
     case:v=>row(v,v.note),casewall:v=>row(v,T('consent')),strip:v=>row(v),
     gallery(v){bar=FULL;const g=12,n=v.pool.length,s=v.pool.reduce((k,m)=>k+m.ar,0),h=Math.round(Math.min(720,(W-g*(n-1))/s)),w=Math.round(h*s)+g*(n-1);let x=Math.round((W-w)/2);

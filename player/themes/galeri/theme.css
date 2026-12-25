@@ -19,10 +19,10 @@
 [data-look=galeri] .fl>div{display:flex;justify-content:space-between;align-items:baseline;gap:30px;border-top:3px solid;padding:14px 0 6px}
 [data-look=galeri] .fl b,[data-look=galeri] .fr b{letter-spacing:-.03em;line-height:1.1;white-space:nowrap;padding-bottom:.1em}
 [data-look=galeri] .fl span,[data-look=galeri] .fr span{font-size:36px;line-height:1.2}
-[data-look=galeri] .fr{display:flex;gap:56px;font-size:92px;max-height:182px}
+[data-look=galeri] .fr{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);gap:56px;font-size:92px;max-height:182px}
 [data-look=galeri] .huge .fr{margin-top:auto}
 [data-look=galeri] .ft{padding:34px 56px 0 96px}
-[data-look=galeri] .fr>div{flex:1;min-width:0;border-top:3px solid;padding-top:18px;display:flex;flex-direction:column;gap:2px}
+[data-look=galeri] .fr>div{border-top:3px solid;padding-top:18px;display:flex;flex-direction:column;gap:2px}
 [data-look=galeri] .cv{display:flex;flex-direction:column}
 [data-look=galeri] .cv .hd{font-size:196px;flex:1;min-height:0}
 [data-look=galeri] .cv .bd{padding:0 0 18px 8px;max-height:130px}

@@ -8,7 +8,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const Q=new URLSearchParams(location.search);
 const PREVIEW=Q.has('preview'),THUMB=Q.has('thumb');
 const STILL=PREVIEW||Q.has('still');if(STILL)document.documentElement.classList.add('still');
-const PLAYER_VER='5';
+const PLAYER_VER='6';
 let PLAY=false,PICK=null,WHY='',RENDER_AT=0;
 const post=m=>{if(PREVIEW)parent.postMessage(m,location.origin)};
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){if(PREVIEW)return;try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -25,12 +25,12 @@ const STR={
     before:'Önce',after:'Sonra',ba:'Önce / sonra',consent:'Hasta onayıyla paylaşılmıştır.',wx:'Hava durumu',date:(d,n,m)=>`${n} ${m} ${d}`,wind:'Rüzgâr',hum:'Nem',sunset:'Gün batımı',now:'Şimdi',today:'Bugün',
     feel:a=>`Hissedilen ${a}°`,kmh:' km/s',pct:n=>'%'+n,hello:'Hoş geldiniz',
     cond:['Açık','Parçalı bulutlu','Kapalı','Sisli','Çisenti','Yağmurlu','Karlı','Sağanak yağışlı','Kar sağanağı','Gök gürültülü'],
-    ago:(m,h)=>m<60?Math.max(1,m)+' dk önce':h<24?h+' saat önce':'dün',look:'Tema',lang:'Dil',hint:'Sol ve sağ tuşla değiştir'},
+    ago:(m,h)=>m<60?Math.max(1,m)+' dk önce':h<24?h+' saat önce':'dün',camAt:'Görüntü saati',camSrc:'Görüntü: Windy.com',look:'Tema',lang:'Dil',hint:'Sol ve sağ tuşla değiştir'},
   en:{days:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],mon:['January','February','March','April','May','June','July','August','September','October','November','December'],
     before:'Before',after:'After',ba:'Before / after',consent:'Shared with patient consent.',wx:'Weather',date:(d,n,m)=>`${d}, ${n} ${m}`,wind:'Wind',hum:'Humidity',sunset:'Sunset',now:'Now',today:'Today',
     feel:a=>`Feels like ${a}°`,kmh:' km/h',pct:n=>n+'%',hello:'Welcome',
     cond:['Clear','Partly cloudy','Overcast','Foggy','Drizzle','Rain','Snow','Showers','Snow showers','Thunderstorm'],
-    ago:(m,h)=>m<60?Math.max(1,m)+' min ago':h<24?h+(h===1?' hour ago':' hours ago'):'yesterday',look:'Theme',lang:'Language',hint:'Change with left and right'}};
+    ago:(m,h)=>m<60?Math.max(1,m)+' min ago':h<24?h+(h===1?' hour ago':' hours ago'):'yesterday',camAt:'Image time',camSrc:'Image: Windy.com',look:'Theme',lang:'Language',hint:'Change with left and right'}};
 const LANGS={tr:'Türkçe',en:'English'};
 const T=k=>STR[LANG][k];
 const DICT={'Önden':'Front','Alttan':'Base view','Üstten':'Top view','Sağ profil':'Right profile','Sol profil':'Left profile','Yarım profil':'Three-quarter view',
@@ -145,6 +145,7 @@ function photoRow(cells,W,H,{gap=28,lab=72,side=64,cap=72}={}){
     const L=c.lab==='b'?`<div class="labs" style="height:${lab}px"><span>${B}</span></div>`:c.lab==='a'?`<div class="labs" style="height:${lab}px"><span class="a">${A}</span></div>`
       :c.lab==='h'?`<div class="labs" style="height:${lab}px"><span>${B}</span><span class="a">${A}</span></div>`:c.lab==='v'?`<div class="labs v" style="width:${side}px;height:${h}px"><span>${B}</span><span class="a">${A}</span></div>`:'';
     return `<div class="cell${c.lab==='v'?' v':''} in" style="--d:${k+1}">${c.lab==='v'?L:''}<div class="ph" style="width:${Math.floor(h*c.m.ar)}px;height:${h}px">${mediaHTML(c.m)}${c.logos?photoLogos():''}</div>${c.lab!=='v'?L:''}${c.cap?`<div class="cap" style="height:${cap}px">${esc(c.cap)}</div>`:''}</div>`}).join('')+'</div>'}
+const handlesHTML=v=>v.handles.map(h=>`<b>${esc(h.t)}</b>${h.n&&(v.handles.length>1||h.n.includes(','))?`<small>${esc(h.n)}</small>`:''}`).join('');
 /* sığmayan yazıyı küçült */
 function fitText(s){
   s.classList.add('measure');const rep=[];
@@ -161,24 +162,29 @@ function deck(pool,mem){let q=[],rec=[];return (pred=()=>true)=>{
   if(k<0){const ex=new Set([...q,...rec].map(x=>x._k));q=q.concat(shuffle(pool.filter(x=>!ex.has(x._k))));k=q.findIndex(pred);
     if(k<0){q=q.concat(shuffle(pool.filter(pred)));k=q.findIndex(pred)}}
   if(k<0)return null;const it=q.splice(k,1)[0];rec.push(it);if(rec.length>mem)rec.shift();return it}}
-let POOLS={},D={},TD={},NEWS=[],NI=0,LIVE=[],LASTG='';
+let POOLS={},D={},TD={},NEWS=[],NI=0,LIVE=[],LASTG='',CAMS=[];
 const poolItems=n=>(POOLS[n]?.items||[]).filter(x=>x.f);
 function poolDeck(n){if(!D[n]){const l=poolItems(n).map(x=>({...x,_k:(x.b||'')+'|'+x.f}));D[n]=deck(l,Math.max(0,Math.min(4,l.length-2)))}return D[n]}
 const seq=(list,start)=>{let k=start;return (pred=()=>true)=>{for(let n=0;n<list.length;n++){const it=list[k++%list.length];if(pred(it))return it}return null}};
 const pickDeck=n=>PICK!=null?seq(poolItems(n),PICK):poolDeck(n);
 
 /* ---------- görünüm modeli: null = bu tur atla ---------- */
-const TYPES=new Set(['cover','procedure','announce','case','casewall','strip','timeline','gallery','treatment','doctor','news','video','photo','weather']);
+const TYPES=new Set(['cover','procedure','announce','case','casewall','strip','timeline','gallery','treatment','doctor','news','video','photo','weather','cam']);
 const cleanFacts=f=>(Array.isArray(f)?f:[]).filter(x=>x&&(x.v||x.l)).slice(0,3);
 const ago=at=>{const m=Math.round((Date.now()-at)/60e3);return T('ago')(m,Math.round(m/60))};
 function model(raw){
-  const o=LOC(raw),v={type:o.type==='timeline'?'strip':o.type,kicker:o.kicker||'',title:[o.t1,o.t2].filter(Boolean).join(' '),body:o.body||'',facts:cleanFacts(o.facts),rev:!!o.rev,
+  const o=LOC(raw),v={type:o.type==='timeline'?'strip':o.type,kicker:o.kicker||'',title:[o.t1,o.t2].filter(Boolean).join(' '),body:o.body||'',facts:cleanFacts(o.facts),rev:!!o.rev,clear:!!o.clear,
     sec:Math.max(4,+o.sec||10),n:raw._at,media:[],opt:[]};
   const add=src=>{const m=media(src);if(m)v.media.push(m);return m};
   const bg=o.bg??BRAND.bg;
   if(v.type==='cover')v.img=add(o.img||bg);
   if(v.type==='procedure'||v.type==='announce'){v.img=add(o.img);if(!o.img)v.bg=add(bg)}
-  if(v.type==='doctor'){v.img=add(o.img);v.handles=(o.handles||[]).map((h,k)=>({k:['ig','yt','in'][k]||'',t:h})).filter(h=>h.t);v.qr=o.qr||'';v.cta=o.cta||''}
+  if(v.type==='doctor'){v.img=add(o.img);/* aynı ad birden çok ağda kullanılıyorsa bir kez yazılır, altına ağlar gelir */
+    const by=new Map();(o.handles||[]).forEach((h,k)=>{h=String(h||'').trim();if(h)by.set(h,[...(by.get(h)||[]),['Instagram','YouTube','LinkedIn'][k]].filter(Boolean))});
+    v.handles=[...by].map(([t,n])=>({t,n:n.join(', ')}));v.qr=o.qr||'';v.cta=o.cta||''}
+  /* canlı kamera: görüntüyü sunucu eki verir (/api/cams), yoksa slayt atlanır */
+  if(v.type==='cam'){const c=CAMS.find(x=>!o.cam||x.id===String(o.cam))||CAMS[0];if(!c){WHY='no-cam';return null}
+    v.img=add(c.img);v.body=v.body||T('camSrc');v.facts=[{v:new Date(c.at).toLocaleTimeString(LANG==='en'?'en-GB':'tr-TR',{hour:'2-digit',minute:'2-digit',timeZone:TZ}),l:T('camAt')}]}
   if(v.type==='photo'){if(!o.img){WHY='error';return null}v.img=add(o.img)}
   if(v.type==='video'){
     let src=o.src||o.img;
@@ -253,6 +259,8 @@ async function show(k,guard=0){
     v={type:'cover',kicker:'',title:BRAND.name,body:BRAND.city,facts:[],sec:20,n:0,media:[],missing:[]}}
   const s=document.createElement('section');s.className='slide t-'+v.type;s._v=v;s._at=raw._at;
   try{s.innerHTML=THEME.render(v)}catch(e){console.error(e);if(guard<slides.length)return show(nk+1,guard+1);return}
+  /* çengelli ve noktalı büyük harfler alt satıra değmesin */
+  s.querySelectorAll('h1').forEach(h=>{if(/[ŞÇşç]|\s\S*[İÖÜĞ]/.test(h.textContent))h.classList.add('dz')});
   const old=cur;i=nk;cur=s;$('#slides').appendChild(s);drawQR();tick();paintWxBits();
   const fit=fitText(s);leave(old);THEME.place?.(v);drawTicker();
   if(live()){s.offsetWidth;requestAnimationFrame(()=>requestAnimationFrame(()=>s.classList.add('on')))}else s.classList.add('on');
@@ -310,9 +318,10 @@ async function getJSON(url,key){
   catch(e){try{return JSON.parse(store.get(key))}catch(_){return null}}}
 async function loadNews(){const en=LANG==='en',n=await getJSON(en?'/api/news?lang=en':'/api/news',en?'rp-tv-news-en':'rp-tv-news');if(n&&n.items){NEWS=n.items;NI=NEWS.length?NI%NEWS.length:0;ticker()}}
 async function loadLive(){const n=await getJSON('/api/live','rp-tv-live');if(n&&n.items){LIVE=n.items.filter(x=>!x.until||x.until>Date.now());ticker()}}
+async function loadCams(){if(!(RAW?.slides||[]).some(s=>s?.type==='cam'&&s.on!==false))return;const n=await getJSON('/api/cams','rp-tv-cams');if(n&&n.items){CAMS=n.items;CAMS.forEach(x=>measure(x.img))}}
 let ver=null,booted=false;
 async function start(c,at){
-  RAW=c;SET=c.settings||{};POOLS=c.pools||{};D={};TD={};applyBrand();await within(Promise.all([readLogo(BRAND.logo),readLogo(BRAND.logo2)]),3000);if(RAW!==c)return;
+  RAW=c;SET=c.settings||{};POOLS=c.pools||{};D={};TD={};applyBrand();await within(Promise.all([readLogo(BRAND.logo),readLogo(BRAND.logo2),loadCams()]),3000);if(RAW!==c)return;
   leave(cur);cur=null;applyLook();slides=(c.slides||[]).map((o,n)=>({...o,_at:n})).filter(o=>o&&o.on!==false&&TYPES.has(o.type));
   ticker(true);if(!STILL)MUSIC.set(SET.music);
   if(!slides.length){$('#slides').innerHTML='';slides=PREVIEW?[]:[{type:'cover',t1:BRAND.name,body:BRAND.city,_at:0,sec:20}];if(PREVIEW)return}
@@ -355,7 +364,7 @@ async function refresh(){const c=await getJSON('/api/content',CACHE);if(c&&c.ver
 if(!STILL){
   /* EventSource ağ kopmasında kendi bağlanır; HTTP hatasında kapanır, o zaman yeniden kur */
   const sse=()=>{try{const es=new EventSource('/api/events');
-    es.addEventListener('update',refresh);es.addEventListener('news',loadNews);es.addEventListener('live',loadLive);
+    es.addEventListener('update',refresh);es.addEventListener('news',loadNews);es.addEventListener('live',loadLive);es.addEventListener('cams',loadCams);
     es.addEventListener('reload',e=>{let d={};try{d=JSON.parse(e.data)}catch(_){}if(!d.id||d.id===SID)location.reload()});
     es.onopen=()=>{if(booted)refresh();loadLive()};es.onerror=()=>{if(es.readyState===2)setTimeout(sse,10000)}}catch(e){setTimeout(sse,10000)}};
   sse();setInterval(refresh,5*60e3);setInterval(loadNews,20*60e3);setInterval(loadLive,5*60e3);setInterval(()=>beat(true),30000);

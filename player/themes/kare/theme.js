@@ -13,12 +13,18 @@ LOOKS.kare=(()=>{
   function side(m,rev){
     const w=sideW(m),h=Math.min(H,Math.round(w/m.ar)),x0=W-w,tall=isTall(m),a=Math.max(x0,770),b=Math.max(a+480,1250),d=rev?270:90,p=n=>(n/W*100).toFixed(1)+'%';
     return `<div class="full gr"></div><div class="abs" style="${rev?'left':'right'}:0;top:${Math.round((H-h)/2)}px;width:${w}px;height:${h}px">${mediaHTML(m,'con')}</div>${tall?'':`<div class="full" style="background:linear-gradient(${d}deg,rgb(var(--g-rgb)) ${p(a)},rgba(var(--g-rgb),.82) ${p(a+(b-a)*.28)},rgba(var(--g-rgb),.38) ${p(a+(b-a)*.62)},rgba(var(--g-rgb),0) ${p(b)})"></div>`}<div class="sc ${tall?'t1':'tp'}"></div>`}
+  /* yatık fotoğraf bütün ekranı kaplar: yüzler açıkta kalsın diye yazı alta iner, solda metin sağda sayılar */
+  const wide=m=>m.ar>=1.3;
+  /* "yazı üstüne gelmesin" seçiliyse fotoğraf sağda çerçevesiz ve bütün durur */
+  const apart=(m,rev)=>{const w=Math.min(880,Math.round(800*m.ar)),h=Math.round(w/m.ar);return `<div class="full gr"></div><div class="abs in" style="${rev?'left':'right'}:96px;top:${Math.round(150+(800-h)/2)}px;width:${w}px;height:${h}px">${mediaHTML(m,'con')}</div>`};
+  const low=(v,right)=>`${full(v.img,'lw')}<div class="lo in${v.rev?' rev':''}">${kick(v)}${h1(v)}<div class="lr">${body(v)}${right}</div></div>`;
+  const hand=v=>`<div class="hn">${v.qr?`<div class="qr" data-qr="${esc(v.qr)}"></div>`:''}<div class="hl" data-fit="col">${v.cta?`<p>${esc(v.cta)}</p>`:''}${handlesHTML(v)}</div></div>`;
   const row=(v,note)=>`<div class="full gr"></div><div class="top in"><div class="hd" data-fit="top"><h1>${esc(v.title)}</h1></div>${v.tags?.length?`<p>${v.tags.map(esc).join(', ')}</p>`:''}</div>
     <div class="abs in" style="left:96px;top:196px">${photoRow(v.cells,W-192,note?736:760,{lab:62,cap:60})}</div>${note?`<div class="nt in">${esc(note)}</div>`:''}`;
   const L={
     cover:v=>(v.img?full(v.img,'bt'):plain)+`<div class="lg in">${brandLogos(false)}</div><div class="co in">${kick(v)}${h1(v)}${body(v)}</div>`,
-    procedure:v=>(v.img?side(v.img,v.rev):v.bg?full(v.bg,'dk'):plain)+`<div class="tx in${v.img?'':' wide'}${v.img&&v.rev?' rev':''}">${kick(v)}${h1(v)}${body(v)}${facts(v.facts)}</div>`,
-    doctor:v=>(v.img?side(v.img,v.rev):plain)+`<div class="tx in${v.img?'':' wide'}">${kick(v)}${h1(v)}${body(v)}<div class="hn">${v.qr?`<div class="qr" data-qr="${esc(v.qr)}"></div>`:''}<div class="hl" data-fit="col">${v.cta?`<p>${esc(v.cta)}</p>`:''}${v.handles.map(h=>`<b>${esc(h.t)}</b>`).join('')}</div></div></div>`,
+    procedure:v=>v.img&&wide(v.img)&&!v.clear?low(v,facts(v.facts)):(v.img?(v.clear&&wide(v.img)?apart:side)(v.img,v.rev):v.bg?full(v.bg,'dk'):plain)+`<div class="tx in${v.img?'':' wide'}${v.img&&v.rev?' rev':''}">${kick(v)}${h1(v)}${body(v)}${facts(v.facts)}</div>`,
+    doctor:v=>v.img&&wide(v.img)?low(v,hand(v)):(v.img?side(v.img,v.rev):plain)+`<div class="tx in${v.img?'':' wide'}">${kick(v)}${h1(v)}${body(v)}${hand(v)}</div>`,
     case:v=>row(v,v.note),casewall:v=>row(v,T('consent')),strip:v=>row(v),
     gallery:v=>`<div class="cyc">${v.pool.map((m,k)=>`<div class="full c${k?'':' on'}">${mediaHTML(m,'cov zoom')}</div>`).join('')}</div><div class="sc bt"></div><div class="co in">${kick(v)}${h1(v)}${body(v)}</div>`,
     photo:v=>`<div class="full gr"></div><div class="full">${mediaHTML(v.img,'con')}</div>${v.title?`<div class="sc bt"></div><div class="co sm in">${kick(v)}${h1(v)}</div>`:'<div class="sc tp"></div>'}`,

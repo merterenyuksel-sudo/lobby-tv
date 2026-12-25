@@ -37,7 +37,7 @@ LOOKS.renk=(()=>{
       const [a,b,c]=roles(v.n),im=v.img,w=im?Math.min(900,Math.round(H*im.ar)):0,ih=im?Math.round(w/im.ar):0,R=W-w,qr=v.qr?300:0,has=v.handles.length||v.qr,hh=has?300:0,kh=190,th=H-hh-kh;
       const pl={[a]:[w,0,R,th],p4:[w,H-kh,R,kh]};if(has)pl[b]=[w,th,R-qr,hh];if(im&&ih<H)pl[c]=[0,ih,w,H-ih];
       return{pl,clock:['p4',[W-330,H-kh,330,kh],'sm'],tick:['p4',[w,H-kh,R-330,kh]],
-        html:(im?photo(im,[0,0,w,ih]):'')+box([w,0,R,th],a,head(v)+body(v),'tx in')+(has?box([w,th,R-qr,hh],b,`<div class="hn" data-fit="col">${v.cta?`<p>${esc(v.cta)}</p>`:''}${v.handles.map(h=>`<b>${esc(h.t)}</b>`).join('')}</div>`,'in'):'')+(qr?`<div class="b qrb" style="left:${W-qr}px;top:${th}px;width:${qr}px;height:${hh}px"><div class="qr" data-qr="${esc(v.qr)}"></div></div>`:'')}},
+        html:(im?photo(im,[0,0,w,ih]):'')+box([w,0,R,th],a,head(v)+body(v),'tx in')+(has?box([w,th,R-qr,hh],b,`<div class="hn" data-fit="col">${v.cta?`<p>${esc(v.cta)}</p>`:''}${handlesHTML(v)}</div>`,'in'):'')+(qr?`<div class="b qrb" style="left:${W-qr}px;top:${th}px;width:${qr}px;height:${hh}px"><div class="qr" data-qr="${esc(v.qr)}"></div></div>`:'')}},
     /* önce/sonra: solda dar renk sütunu, sağda açık zeminde kırpılmamış fotoğraf */
     case(v){
       const [a,b]=roles(v.n);

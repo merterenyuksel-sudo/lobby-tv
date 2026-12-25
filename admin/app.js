@@ -196,7 +196,9 @@ let expiredShown=false;
 function sessionExpired(){if(expiredShown)return;expiredShown=true;
   dialog({title:'Oturum sona erdi',body:el('p',{text:'Oturum sona erdi. Sayfayı yenileyip şifrenizi girin. Taslağınız bu bilgisayarda saklı.'}),close:false,
     foot:[btn('Sayfayı yenile',()=>{autosave();location.reload()},'primary')]})}
-async function loadMedia(){const j=await apiGet('/api/media');const keep=[...state.media.values()].filter(x=>x.isNew);
+async function loadMedia(){const j=await apiGet('/api/media');
+  /* sunucu eki: kuruluma özel fotoğraf klasörleri ve canlı kamera */
+  if(Array.isArray(j.folders))FB_TABS.splice(1,FB_TABS.length-2,...j.folders);if(j.cam&&!ADD_GROUPS[3][1].some(x=>x[0]==='cam'))ADD_GROUPS[3][1].push(['cam','Canlı kamera','Birkaç dakikada bir yenilenen kamera görüntüsü.']);const keep=[...state.media.values()].filter(x=>x.isNew);
   state.media=new Map((j.items||[]).map(x=>[x.path,x]));keep.forEach(x=>{const y=state.media.get(x.path);if(y)y.isNew=true;else state.media.set(x.path,x)})}
 async function loadNewsData(){state.news=await apiGet('/api/news')}
 async function loadHealth(){try{state.health=await apiGet('/api/news/health')}catch(e){state.health=null}}
@@ -244,7 +246,7 @@ function validate(c,forRestore){
     if(s.bg)lowres(`${b}:bg`,s.bg,w);
     if(!KNOWN.has(s.type))add(b,'warn','unknown-type','Bu tür TV\'de gösterilmez',w);
     if(s.type==='photo'){if(!s.img)add(`${b}:img`,'error','no-photo','Fotoğraf seçilmedi',w);else lowres(`${b}:img`,s.img,w)}
-    if(s.type==='video'&&!s.src&&!s.img)add(`${b}:src`,'error','no-photo','Video seçilmedi',w);
+    if(s.type==='video'&&!s.src&&!s.img&&!s.pool)add(`${b}:src`,'error','no-photo','Video seçilmedi',w);
     if(s.qr&&!/^https?:\/\//i.test(s.qr))add(`${b}:qr`,'warn','qr','QR adresi http ile başlamalı',w);
     if(['case','casewall','gallery'].includes(s.type)){
       const p=c.pools?.[s.pool];const its=(p?.items||[]).filter(x=>x.f);
@@ -384,7 +386,7 @@ const msgsBox=path=>el('div',{class:'msgs','data-msgs':path});
 
 /* ===== schema ===== */
 const TYPE_NAME={cover:'Açılış',procedure:'Hizmet tanıtımı',announce:'Duyuru / yenilik',treatment:'Tedaviler',doctor:'Doktor ve sosyal medya',
-  case:'Tek vaka',casewall:'Vakalar yan yana',strip:'İyileşme süreci, foto sırası',timeline:'İyileşme süreci, foto sırası',gallery:'Galeri',photo:'Tek fotoğraf',video:'Video',weather:'Hava durumu',news:'Haberler'};
+  case:'Tek vaka',casewall:'Vakalar yan yana',strip:'İyileşme süreci, foto sırası',timeline:'İyileşme süreci, foto sırası',gallery:'Galeri',photo:'Tek fotoğraf',video:'Video',weather:'Hava durumu',news:'Haberler',cam:'Canlı kamera'};
 const KNOWN=new Set(Object.keys(TYPE_NAME));
 const typeName=s=>TYPE_NAME[s?.type]||String(s?.type||'Bilinmeyen tür');
 const ADD_GROUPS=[
@@ -401,7 +403,7 @@ const NEW={cover:()=>({t1:'Hoş geldiniz',body:'',img:''}),
   treatment:()=>({items:[{kicker:'',t1:'',t2:'',body:'',facts:[],img:''}]}),
   gallery:()=>({pool:'gallery',t1:'Galeri',body:''}),
   doctor:()=>({img:'',kicker:'Op. Dr.',t1:'',t2:'',body:'',handles:['','',''],qr:'',cta:''}),
-  video:()=>({src:'',sound:false}),photo:()=>({img:''}),weather:()=>({}),news:()=>({t1:'Gündem'})};
+  video:()=>({src:'',sound:false}),photo:()=>({img:''}),weather:()=>({}),news:()=>({t1:'Gündem'}),cam:()=>({t1:'Şu an',en:{t1:'Right now'}})};
 const TEXTS={kicker:{label:'Üst küçük yazı',limit:LIMITS.kicker},t1:{label:'Başlık',limit:LIMITS.t1,join:'t2'},
   body:{label:'Açıklama (2 cümle)',limit:LIMITS.body,multi:true},note:{label:'Alt not',limit:LIMITS.note},cta:{label:'QR yanındaki yazı',limit:LIMITS.cta}};
 const T=(k,o={})=>({w:'text',k,...TEXTS[k],...o});
@@ -410,16 +412,17 @@ const BGW={w:'bg'};
 const TOPS=[T('kicker'),T('t1')];
 const SCHEMA={
   cover:{texts:[T('t1'),T('body',{label:'Alt açıklama'})],media:[{w:'photo',k:'img',label:'Açılış fotoğrafı (boşsa Marka sayfasındaki)'},{w:'info',text:'Logo Marka sayfasından gelir.'}],adv:[]},
-  procedure:{texts:[...TOPS,T('body'),FACTS],media:[{w:'photo',k:'img',label:'Fotoğraf veya video',video:true}],adv:[{w:'switch',k:'rev',label:'Fotoğraf ve yazı yer değiştirsin',trueOnly:true},BGW]},
+  procedure:{texts:[...TOPS,T('body'),FACTS],media:[{w:'photo',k:'img',label:'Fotoğraf veya video',video:true}],adv:[{w:'switch',k:'clear',label:'Yazı fotoğrafın üstüne gelmesin (önce/sonra görseli)',trueOnly:true},{w:'switch',k:'rev',label:'Fotoğraf ve yazı yer değiştirsin',trueOnly:true},BGW]},
   case:{texts:[T('kicker',{placeholder:'Önce / sonra'}),T('t1'),T('note',{placeholder:'Hasta onayıyla paylaşılmıştır.'})],media:[{w:'pool'}],adv:[]},
   casewall:{texts:[T('t1')],media:[{w:'pool',wall:true}],adv:[{w:'nseg',k:'n',label:'Yan yana vaka sayısı',opts:[2,3,4]}]},
   strip:{texts:[T('t1')],media:[{w:'strip'}],adv:[]},
   gallery:{texts:[...TOPS,T('body')],media:[{w:'pool',gallery:true}],adv:[]},
   treatment:{cards:true,texts:[...TOPS,T('body'),FACTS],media:[{w:'photo',k:'img',label:'Fotoğraf (boşsa başlık bütün ekranı kaplar)'}],adv:[{w:'switch',k:'rev',label:'Fotoğraf ve yazı yer değiştirsin',trueOnly:true},{w:'bg',two:true}]},
   doctor:{texts:[...TOPS,T('body'),T('cta')],media:[{w:'photo',k:'img',label:'Portre'},{w:'handles'},{w:'qr'}],adv:[]},
-  video:{texts:[T('t1')],media:[{w:'video'},{w:'switch',k:'sound',label:'Videonun sesi açık (müzik bu sırada durur)'}],adv:[]},
+  video:{texts:[T('t1')],media:[{w:'info',text:'Tek video ya da video havuzu seçin. Havuz seçiliyse her gösterimde sıradaki klip oynar.'},{w:'video'},{w:'pool',video:true},{w:'switch',k:'sound',label:'Videonun sesi açık (müzik bu sırada durur)'}],adv:[]},
   photo:{texts:[T('t1')],media:[{w:'photo',k:'img',label:'Fotoğraf',required:true},{w:'info',text:'Fotoğraf kırpılmadan, kendi oranında gösterilir.'}],adv:[]},
   weather:{texts:[],media:[{w:'info',text:'Hava durumu otomatik gelir. Şehir: Marka sayfası.'}],adv:[]},
+  cam:{texts:TOPS,media:[{w:'info',text:'Görüntü kameradan otomatik gelir, birkaç dakikada bir yenilenir.'}],adv:[]},
   news:{texts:[T('t1')],media:[{w:'newsinfo'}],adv:[{w:'nseg',k:'n',label:'Bir seferde haber sayısı',opts:[1,2,3]}]},
 };
 SCHEMA.announce=SCHEMA.procedure;SCHEMA.timeline=SCHEMA.strip;
@@ -511,14 +514,15 @@ function bgControl(o,base,spec,slide){
 function poolCounts(p){const it=(p?.items||[]).filter(x=>x.f);const pair=it.filter(x=>x.b).length;return{all:it.length,pair,comp:it.length-pair}}
 function poolPicker(s,base,spec){
   const pools=state.draft.pools,path=`${base}:pool`,known=s.pool in pools;
-  const sel=el('select',{'data-path':path,'aria-label':'Havuz',on:{change:e=>{edit(()=>{s.pool=e.target.value},null,{structure:true})}}},
-    !known&&el('option',{value:s.pool??'',selected:true,disabled:true,text:s.pool?`(yok: ${s.pool})`:'Havuz seçin'}),
+  const sel=el('select',{'data-path':path,'aria-label':'Havuz',on:{change:e=>{edit(()=>{if(e.target.value)s.pool=e.target.value;else delete s.pool},null,{structure:true})}}},
+    spec.video&&el('option',{value:'',selected:!s.pool,text:'Havuz yok, tek video'}),
+    !known&&(s.pool||!spec.video)&&el('option',{value:s.pool??'',selected:true,disabled:true,text:s.pool?`(yok: ${s.pool})`:'Havuz seçin'}),
     Object.entries(pools).map(([k,p])=>el('option',{value:k,selected:k===s.pool,text:`${p.label||k} (${(p.items||[]).length})`})));
   const p=pools[s.pool],c=poolCounts(p);
   let note=null;
   if(p&&spec.wall)note=`${c.comp} uygun vaka${c.pair?`, ${c.pair} çift bu slaytta kullanılmaz`:''}`;
   if(p&&spec.gallery)note=`${c.all} foto, ekranda 2 ila 4 tanesi yan yana`;
-  return el('div',{class:'f'},el('span',{class:'lab'},'Fotoğraf havuzu'),sel,msgsBox(path),
+  return el('div',{class:'f'},el('span',{class:'lab'},spec.video?'Video havuzu':'Fotoğraf havuzu'),sel,msgsBox(path),
     p&&el('div',{class:'pool-strip'},(p.items||[]).filter(x=>x.f).slice(0,6).map(x=>el('div',{},mediaThumb(x.f)))),
     note&&el('div',{class:'hint',text:note}),
     p&&el('a',{href:'#/fotograflar/'+encodeURIComponent(s.pool),text:'Havuzu aç'}));
@@ -601,7 +605,7 @@ async function runJob(job){
 }
 
 /* ===== preview ===== */
-const REASON={'pool-empty':'Havuz boş','no-composites':'Bu havuzda birleşik vaka yok','no-items':'Hiçbir tedavinin başlığı yok','no-news':'Şu an haber yok','unknown-type':"Bu tür TV'de gösterilmez",error:'Önizleme hatası'};
+const REASON={'pool-empty':'Havuz boş','no-composites':'Bu havuzda birleşik vaka yok','no-items':'Hiçbir tedavinin başlığı yok','no-news':'Şu an haber yok','no-cam':'Kamera görüntüsü yok','unknown-type':"Bu tür TV'de gösterilmez",error:'Önizleme hatası'};
 const pv=()=>$('#pv');
 let pvT=0,pvFailT=0,lastSent=null;
 const pvPost=m=>{try{pv().contentWindow?.postMessage(m,location.origin)}catch(e){}};
@@ -681,7 +685,7 @@ function summary(s){
   const t=[s.t1,s.t2].filter(Boolean).join(' ');
   if(['case','casewall','gallery'].includes(s.type))return (state.draft.pools[s.pool]?.label||s.pool||'Havuz yok')+(t?' · '+t:'');
   if(s.type==='treatment')return (s.items||[]).map(x=>[x.t1,x.t2].filter(Boolean).join(' ')).filter(Boolean).join(', ')||'Başlık yok';
-  if(s.type==='video')return baseName(s.src||s.img)||'Video seçilmedi';
+  if(s.type==='video')return s.pool?(state.draft.pools[s.pool]?.label||s.pool)+' (sırayla)':baseName(s.src||s.img)||'Video seçilmedi';
   if(s.type==='photo')return baseName(s.img)||'Fotoğraf seçilmedi';
   if(s.type==='weather')return 'Canlı';
   return t||'Başlık yok';
@@ -719,7 +723,7 @@ function paintRows(){
     R.t2.textContent=summary(s);R.t2.title=summary(s);
     R.t3.textContent=off?'Yayında değil':s.type==='video'?'Video süresi':`${Math.max(4,+s.sec||10)} sn`;
     const src=thumbSrc(s);
-    if(src!==R.src){R.src=src;R.thumb.replaceChildren(src?mediaThumb(src):ic(s.type==='weather'?'tv':s.type==='news'?'ticker':'photo'))}
+    if(src!==R.src){R.src=src;R.thumb.replaceChildren(src?mediaThumb(src):ic(s.type==='weather'||s.type==='cam'?'tv':s.type==='news'?'ticker':'photo'))}
     const iss=[...state.byPath.entries()].filter(([p])=>p==='slide:'+s._id||p.startsWith(`slide:${s._id}:`)).flatMap(([,l])=>l);
     const err=iss.filter(x=>x.level==='error'),warn=iss.filter(x=>x.level==='warn');
     R.st.className='s-st '+(err.length?'err':warn.length?'warn':'');
@@ -867,7 +871,7 @@ function renderMediaSpec(f,o,b,s,sb){
     case 'newsinfo':{const n=(state.news?.items||[]).length,u=state.news?.updated;return el('div',{class:'info',style:'flex-wrap:wrap'},el('span',{text:`Şu an ${n} haber${u?' · '+ago(u)+' güncellendi':''}`}),el('a',{href:'#/altyazi',text:'Haber ayarları'}))}
     case 'photo':return photoField({label:f.label,video:f.video,required:f.required,path:`${b}:${f.k}`,get:()=>o[f.k],
       set:p=>edit(()=>{o[f.k]=p}),clear:()=>edit(()=>{o[f.k]=''})});
-    case 'video':return photoField({label:'Video dosyası',only:'video',path:`${b}:src`,get:()=>o.src||o.img,set:p=>edit(()=>{o.src=p;if('img' in o)delete o.img}),clear:()=>edit(()=>{o.src='';if('img' in o)delete o.img})});
+    case 'video':return photoField({label:'Video dosyası',only:'video',path:`${b}:src`,get:()=>o.src||o.img,set:p=>edit(()=>{o.src=p;delete o.pool;if('img' in o)delete o.img},null,{structure:true}),clear:()=>edit(()=>{o.src='';if('img' in o)delete o.img})});
     case 'switch':return el('div',{class:'f'},fieldSwitch(f.label,!!o[f.k],v=>edit(()=>{if(f.trueOnly){if(v)o[f.k]=true;else delete o[f.k]}else o[f.k]=v})));
     case 'pool':return poolPicker(o,b,f);
     case 'nseg':return nSeg(o,f);
@@ -1086,8 +1090,8 @@ function openImport(key){
   const paint=()=>{next.disabled=!files.length||state.uploading>0;next.textContent=files.length?`Devam (${files.length} dosya)`:'Devam'};
   const addFile=(path,name)=>{if(files.some(f=>f.path===path))return;files.push({path,name:name||baseName(path)});paint()};
   const take=fl=>{[...fl].forEach(f=>upload(f,{box:list,onDone:pth=>addFile(pth,f.name)}));paint()};
-  const inp=el('input',{type:'file',hidden:true,multiple:true,accept:ACCEPT.image,on:{change:e=>{const fl=[...e.target.files];e.target.value='';take(fl)}}});
-  const drop=el('div',{class:'drop'},'Fotoğrafları buraya bırakın',inp,el('div',{class:'rowline'},btn([ic('upload'),'Bilgisayardan seç'],()=>inp.click(),'primary'),btn('Kütüphaneden seç',async()=>{const r=await pickFile({kind:'image',multi:true});(r||[]).forEach(x=>addFile(x));pkTick()})));
+  const inp=el('input',{type:'file',hidden:true,multiple:true,accept:kind==='gallery'?ACCEPT.imagevideo:ACCEPT.image,on:{change:e=>{const fl=[...e.target.files];e.target.value='';take(fl)}}});
+  const drop=el('div',{class:'drop'},'Fotoğrafları buraya bırakın',inp,el('div',{class:'rowline'},btn([ic('upload'),'Bilgisayardan seç'],()=>inp.click(),'primary'),btn('Kütüphaneden seç',async()=>{const r=await pickFile({kind:kind==='gallery'?'imagevideo':'image',multi:true});(r||[]).forEach(x=>addFile(x));pkTick()})));
   const pkTick=()=>{picked.textContent=files.length?`${files.length} dosya hazır`:''};
   const picked=el('div',{class:'hint',style:'margin-top:8px'});
   ['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('drag')}));

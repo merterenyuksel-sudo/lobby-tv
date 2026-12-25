@@ -28,9 +28,11 @@ const MAX_UPLOAD = 60 * 1024 * 1024;
 const MAX_VIDEO = 2 * 1024 * 1024 * 1024; // 2 GB
 const UPLOAD_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp', '.mp4', '.mp3', '.m4a', '.aac', '.ogg', '.wav']);
 const BODY_IDLE = 60e3, UPLOAD_IDLE = 120e3; // gövde gönderimi bu kadar süre durursa bağlantı kesilir
-const REALM = 'Basic realm="Lobby TV", charset="UTF-8"';
+// Kuruluma özel ekler: aynı klasörde yerel.js varsa yüklenir (ek fotoğraf klasörleri, haber kaynağı, kamera...)
+const yerel = fs.existsSync(path.join(__dirname, 'yerel.js')) ? require('./yerel') : {};
+const REALM = `Basic realm="${yerel.realm || 'Lobby TV'}", charset="UTF-8"`;
 const EMPTY_CONTENT = { version: 0, settings: {}, pools: {}, slides: [] };
-const MEDIA_ROOTS = ['media', 'demo', 'img'];
+const MEDIA_ROOTS = [...new Set(['media', ...(yerel.folders || [['demo', 'Örnekler', ['demo']]]).flatMap(f => f[2]), 'img'])];
 const KIND = {};
 for (const e of ['.jpg', '.jpeg', '.png', '.webp']) KIND[e] = 'image';
 for (const e of ['.mp4', '.webm', '.m4v']) KIND[e] = 'video';
@@ -197,7 +199,8 @@ function broadcast(ev, data) {
   for (const r of clients) r.write(`event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`);
 }
 const newsFeeds = () => { try { return JSON.parse(fs.readFileSync(CONTENT, 'utf8')).settings?.news?.feeds; } catch { return null; } };
-const getNews = news.start(DATA, () => broadcast('news', {}), newsFeeds);
+const getNews = news.start(DATA, () => broadcast('news', {}), newsFeeds, yerel.news);
+const ek = yerel.start?.({ DATA, broadcast, json, authed, deny, serveStatic });
 setInterval(() => { for (const r of clients) r.write(': ping\n\n'); }, 25000);
 
 // Geçerliyse null, değilse sorunlu alanın yolu
@@ -406,7 +409,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/media' && req.method === 'GET') {
       if (!authed(req)) return deny(res);
-      return json(res, 200, { items: await mediaList() });
+      return json(res, 200, { items: await mediaList(), folders: yerel.folders, cam: !!yerel.cam });
     }
     if (p === '/api/beat' && req.method === 'POST') {
       const b = parseJson(await readBody(req, 2048));
@@ -450,6 +453,7 @@ const server = http.createServer(async (req, res) => {
       const n = getNews();
       return json(res, 200, { updated: n.updated, count: n.items.length, errors: n.errors || [] });
     }
+    if (ek && ek(req, res, p)) return;
     if (p === '/api/news') { const n = getNews(url.searchParams.get('lang') === 'en' ? 'en' : 'tr'); return json(res, 200, { updated: n.updated, items: n.items }); }
     if (p === '/api/live') {
       if (req.method === 'GET') return json(res, 200, { items: liveItems() });

@@ -196,7 +196,8 @@ const cleanFeeds = list => (Array.isArray(list) ? list : [])
   .filter(f => f && /^https?:\/\//i.test(f.url || '')).slice(0, 20)
   .map(f => ({ src: String(f.src || new URL(f.url).hostname).slice(0, 40), url: f.url, cat: f.cat || 'auto', foreign: !!f.foreign }));
 
-function start(dataDir, onUpdate, getFeeds) {
+// extra: kuruluma özel ek haber kaynağı, [{ t, src, cat, at, key, img }] döndürür (bkz. yerel.js)
+function start(dataDir, onUpdate, getFeeds, extra) {
   const file = path.join(dataDir, 'news.json');
   let cache = { updated: 0, items: [], errors: [], en: { updated: 0, items: [] } };
   try {
@@ -210,6 +211,7 @@ function start(dataDir, onUpdate, getFeeds) {
     const RSS = feeds.length ? feeds : DEFAULT_FEEDS;
     const res = await Promise.allSettled(RSS.map(fromRss));
     res.forEach((r, k) => r.status === 'fulfilled' ? all.push(...r.value) : errors.push(`${RSS[k].src}: ${r.reason?.name === 'TimeoutError' ? 'zaman aşımı' : r.reason?.message}`));
+    if (extra) try { all.push(...await extra()); } catch (e) { errors.push('Ek kaynak: ' + e.message); }
     const enAll = [];
     const resEn = await Promise.allSettled(RSS_EN.map(fromRss));
     resEn.forEach((r, k) => r.status === 'fulfilled' ? enAll.push(...r.value) : errors.push(`${RSS_EN[k].src} (EN): ${r.reason?.name === 'TimeoutError' ? 'zaman aşımı' : r.reason?.message}`));
